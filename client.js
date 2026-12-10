@@ -100,12 +100,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 		}
 
 		const zh = {
-			nav: "规则设定",
-			"dock.clean": "清洗",
-			"dock.toggle": "dsh-purge-lite",
-			"dock.newSession": "dsh-purge-lite",
-			"dock.inSession": "dsh-purge-lite",
-			"dock.close": "收起",
+			nav: "破甲清洗",
 			"power.title": "破甲总开关",
 			"power.on": "开 · 提示词注入 + 宿主补丁生效",
 			"power.off": "关 · 不注入，宿主回到原版",
@@ -335,12 +330,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 		};
 
 		const en = {
-			nav: "Rules",
-			"dock.clean": "Clean",
-			"dock.toggle": "dsh-purge-lite",
-			"dock.newSession": "dsh-purge-lite",
-			"dock.inSession": "dsh-purge-lite",
-			"dock.close": "Collapse",
+			nav: "Purge Lite",
 			"power.title": "Purge power",
 			"power.on": "On · prompt inject + host patches active",
 			"power.off": "Off · no inject, host restored",
@@ -570,7 +560,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 		};
 
 		const PURGE_CSS = `
-.dshp-root{--dshp-display:inherit;--dshp-sans:inherit;--dshp-mono:ui-monospace,"Cascadia Mono","Sarasa Mono SC",monospace;--dshp-ease:cubic-bezier(.22,1,.36,1);--dshp-glass:blur(18px) saturate(1.35);--dshp-hi:color-mix(in srgb,#fff 42%,transparent);max-width:920px;display:flex;flex-direction:column;gap:16px;padding:16px;border-radius:12px;background:transparent;color:var(--dshp-ink);font-family:inherit}
+.dshp-root{--dshp-display:inherit;--dshp-sans:inherit;--dshp-mono:ui-monospace,"Cascadia Mono","Sarasa Mono SC",monospace;--dshp-ease:cubic-bezier(.22,1,.36,1);--dshp-glass:blur(18px) saturate(1.35);--dshp-hi:color-mix(in srgb,#fff 42%,transparent);max-width:none;display:flex;flex-direction:column;gap:14px;padding:0;border-radius:12px;background:transparent;color:var(--dshp-ink);font-family:inherit}
 .dshp-root{--dshp-bg:transparent;--dshp-paper:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fffcf7) 46%,transparent);--dshp-ink:var(--dsw-alias-label-primary,#16140f);--dshp-mute:color-mix(in srgb,var(--dsw-alias-label-primary,#16140f) 72%,var(--dsw-alias-label-secondary,#5c564c));--dshp-line:color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 34%,transparent);--dshp-fill:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 14%,transparent);--dshp-accent:var(--dsw-alias-brand-primary,#3d8f68);--dshp-accent-soft:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 18%,transparent);--dshp-ok:#2f6b4f;--dshp-warn:#8a5a12;--dshp-bad:#9a3434}
 .dshp-root[data-theme="white"]{color-scheme:light;--dshp-hi:color-mix(in srgb,#fff 48%,transparent)}
 .dshp-root[data-theme="dusk"]{color-scheme:dark;--dshp-paper:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#1c1e24) 42%,transparent);--dshp-ink:var(--dsw-alias-label-primary,#f4f1ea);--dshp-mute:color-mix(in srgb,var(--dsw-alias-label-primary,#f4f1ea) 78%,var(--dsw-alias-label-secondary,#c9c3b8));--dshp-line:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 32%,transparent);--dshp-ok:#8fd0a8;--dshp-warn:#e4c48a;--dshp-bad:#f0b4b4;--dshp-hi:color-mix(in srgb,#fff 10%,transparent)}
@@ -644,7 +634,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 .dshp-pill.is-wait{color:var(--dshp-warn);border-color:color-mix(in srgb,var(--dshp-warn) 30%,var(--dshp-line))}
 .dshp-pill.is-miss{color:var(--dshp-mute)}
 .dshp-pill.is-bad{color:var(--dshp-bad)}
-.dshp-btn{appearance:none;font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:16px;line-height:24px;font-weight:600;padding:8px 12px;border-radius:8px;border:1px solid transparent;cursor:pointer;transition:transform 500ms var(--dshp-ease),opacity 300ms var(--dshp-ease);-webkit-text-fill-color:currentColor;text-indent:0;overflow:visible}
+.dshp-btn{appearance:none;font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:13px;line-height:20px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid transparent;cursor:pointer;transition:transform 500ms var(--dshp-ease),opacity 300ms var(--dshp-ease);-webkit-text-fill-color:currentColor;text-indent:0;overflow:visible}
 .dshp-btn:hover:not(:disabled){transform:translateY(-1px)}
 .dshp-btn:active:not(:disabled){transform:scale(0.98)}
 .dshp-btn:disabled{opacity:.45;cursor:not-allowed}
@@ -654,9 +644,12 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 .dshp-btn-ghost{background:transparent;color:var(--dshp-ink);border-color:var(--dshp-line)}
 .dshp-btn-danger{background:transparent;color:var(--dshp-bad);border-color:color-mix(in srgb,var(--dshp-bad) 40%,var(--dshp-line))}
 .dshp-btn-solid-danger{background:color-mix(in srgb,var(--dshp-bad) 16%,var(--dshp-bg));color:var(--dshp-bad);border-color:color-mix(in srgb,var(--dshp-bad) 30%,var(--dshp-line))}
-.dshp-btn-tiny{padding:4px 12px;font-size:14px;line-height:20px}
+.dshp-btn-tiny{padding:4px 10px;font-size:12px;line-height:18px}
 .dshp-field,.dshp-area{width:100%;box-sizing:border-box;font:13px/1.55 var(--dshp-mono);padding:8px 12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 38%,transparent);color:var(--dshp-ink);border:1px solid var(--dshp-line);border-radius:8px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .dshp-field{width:auto;min-width:140px}
+.dshp-root select.dshp-field,.dshp-root .dshp-field.dshp-ver{background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dshp-ink);color-scheme:inherit}
+.dshp-root[data-theme="white"] select.dshp-field option,.dshp-root[data-theme="white"] .dshp-field.dshp-ver option{background:#fff;color:#16140f}
+.dshp-root[data-theme="dusk"] select.dshp-field option,.dshp-root[data-theme="dusk"] .dshp-field.dshp-ver option{background:#1b1d22;color:#f4f1ea}
 .dshp-cr-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;font-size:13px}
 .dshp-cr-row label{display:inline-flex;align-items:center;gap:6px;color:var(--dshp-ink)}
 .dshp-cr-num{width:64px;min-width:64px;height:28px;padding:0 8px}
@@ -666,7 +659,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 .dshp-field:focus,.dshp-area:focus{outline:none;border-color:var(--dshp-accent);box-shadow:0 0 0 3px var(--dshp-accent-soft)}
 .dshp-field:disabled,.dshp-area:disabled{opacity:.5}
 .dshp-ask{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:12px;border-radius:8px;font-size:14px;line-height:20px}
-.dshp-modal-bg{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:color-mix(in srgb,var(--dshp-ink) 28%,transparent)}
+.dshp-modal-bg{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:24px;background:color-mix(in srgb,var(--dshp-ink) 28%,transparent)}
 .dshp-modal{width:min(420px,100%);color:var(--dshp-ink);border-radius:12px;padding:16px;box-shadow:inset 0 1px 0 var(--dshp-hi),0 16px 40px color-mix(in srgb,#000 22%,transparent)}
 .dshp-modal h4{margin:0 0 8px;font-family:inherit;font-size:18px;line-height:28px;font-weight:600}
 .dshp-modal p{margin:0 0 16px;font-size:14px;line-height:20px;text-wrap:pretty}
@@ -725,111 +718,15 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
 .dshp-cwd-prev{margin-top:4px;font-size:11px;line-height:1.5;color:var(--dshp-mute);max-height:34px;overflow:hidden}
 @keyframes dshp-pulse{0%,100%{opacity:.4}50%{opacity:1}}
 @media (max-width:640px){.dshp-metrics{grid-template-columns:1fr}.dshp-ruleitem{flex-wrap:wrap}.dshp-rule-ops{width:100%;justify-content:flex-end}}
-.dshp-root em,.dshp-dock em{font-style:normal}
+.dshp-root em{font-style:normal}
 @media (prefers-reduced-motion:reduce){.dshp-btn,.dshp-bar>i,.dshp-flow-node{transition:opacity 300ms var(--dshp-ease)}.dshp-btn:hover:not(:disabled),.dshp-flow-node.is-cur{transform:none}.dshp-skel{animation:none}}
-
-.dshp-dock{position:fixed;top:12px;right:12px;z-index:10050;display:flex;flex-direction:column;width:var(--dshp-dock-w,620px);height:var(--dshp-dock-h,72vh);min-width:380px;min-height:320px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);box-sizing:border-box;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,var(--dshp-paper,#fffcf7)) 52%,transparent);backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 65%,transparent);border-radius:12px;box-shadow:0 18px 48px color-mix(in srgb,#000 30%,transparent),0 0 0 1px color-mix(in srgb,#fff 6%,transparent);pointer-events:auto;color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));overflow:visible}
-.dshp-dock[data-open="0"]{display:none}
-.dshp-launch{position:fixed;right:16px;bottom:16px;z-index:10040;appearance:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fffcf7) 46%,transparent);color:var(--dsw-alias-label-primary,#16140f);cursor:pointer;font:13px/1 inherit;box-shadow:0 8px 22px color-mix(in srgb,#000 28%,transparent);pointer-events:auto}
-.dshp-launch:hover{border-color:var(--dsw-alias-brand-primary,#6dbf8c);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 18%,transparent)}
-.dshp-launch[data-open="1"],.dshp-launch[data-hide="1"]{display:none}
-.dshp-dock-head{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 55%,transparent);background:transparent;cursor:grab;user-select:none;touch-action:none;color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));border-radius:12px 12px 0 0}
-.dshp-dock-head:active{cursor:grabbing}
-.dshp-dock-head b{font-size:14px;font-weight:600;color:inherit;text-shadow:0 1px 0 color-mix(in srgb,#000 18%,transparent)}
-.dshp-dock-head button{cursor:pointer;color:inherit;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2,rgba(127,127,127,.18)) 55%,transparent)}
-.dshp-dock-tabs{display:flex;gap:8px;padding:0 12px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1,var(--dshp-line,#555)) 55%,transparent);background:transparent}
-.dshp-dock-tab{appearance:none;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--dsw-alias-label-secondary,var(--dshp-mute,#b8b4ac));border-radius:0;padding:8px 12px;margin-bottom:-1px;cursor:pointer;font:13px/1.2 inherit;text-shadow:0 1px 0 color-mix(in srgb,#000 12%,transparent)}
-.dshp-dock-tab:hover{color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2))}
-.dshp-dock-tab.on{color:var(--dsw-alias-label-primary,var(--dshp-ink,#f2f2f2));font-weight:600;border-bottom-color:var(--dsw-alias-brand-primary,#6dbf8c);background:transparent}
-.dshp-dock-body{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:transparent;border-radius:0 0 12px 12px}
-.dshp-dock-body .dshp-root{max-width:none;height:100%;flex:1;min-height:0;overflow:auto;background:transparent!important;padding:12px;gap:12px}
-.dshp-dock-body .dshp-panel{padding:12px}
-.dshp-dock-body .dshp-head{margin-bottom:12px}
-.dshp-dock-body .dshp-sub{margin:16px 0 8px}
-.dshp-dock-body .dshp-metrics{margin-bottom:12px}
-.dshp-dock-body .dshp-panel,.dshp-dock-body .dshp-metric,.dshp-dock-body .dshp-group,.dshp-dock-body .dshp-editor,.dshp-dock-body .dshp-active,.dshp-dock-body .dshp-ask,.dshp-dock-body .dshp-create,.dshp-dock-body .dshp-rulelist,.dshp-dock-body .dshp-cwd-list{background:var(--dshp-paper)!important;border-color:var(--dshp-line)!important;color:var(--dshp-ink)!important;box-shadow:inset 0 1px 0 var(--dshp-hi);backdrop-filter:var(--dshp-glass);-webkit-backdrop-filter:var(--dshp-glass)}
-.dshp-dock-body .dshp-field,.dshp-dock-body .dshp-area{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 38%,transparent)!important;color:var(--dshp-ink)!important;border-color:var(--dshp-line)!important}
-.dshp-dock-body select.dshp-field,.dshp-dock-body .dshp-field.dshp-ver{background:var(--dsw-alias-bg-layer-1,#fff)!important;color:var(--dshp-ink)!important;color-scheme:inherit}
-.dshp-dock[data-theme="white"] select.dshp-field option,.dshp-dock[data-theme="white"] .dshp-field.dshp-ver option{background:#fff;color:#16140f}
-.dshp-dock[data-theme="dusk"] select.dshp-field option,.dshp-dock[data-theme="dusk"] .dshp-field.dshp-ver option{background:#1b1d22;color:#f4f1ea}
-.dshp-dock-body .dshp-title,.dshp-dock-body .dshp-sub h4,.dshp-dock-body .dshp-group-h strong,.dshp-dock-body .dshp-metric b,.dshp-dock-body .dshp-rule-name{font-family:inherit;font-weight:650;letter-spacing:0;color:var(--dshp-ink)!important;text-shadow:none}
-.dshp-dock-body .dshp-mute,.dshp-dock-body .dshp-kicker,.dshp-dock-body .dshp-metric span,.dshp-dock-body .dshp-group-h em,.dshp-dock-body .dshp-count,.dshp-dock-body .dshp-rule-meta,.dshp-dock-body .dshp-hint{color:var(--dshp-mute)!important;font-weight:500;text-shadow:none}
-.dshp-dock-resize,.dshp-dock-resize-l,.dshp-dock-resize-r,.dshp-dock-resize-b{position:absolute;z-index:60;pointer-events:auto;touch-action:none}
-.dshp-dock-resize{right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 46%,color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 75%,transparent) 46%);border-radius:0 0 12px 0;opacity:.95}
-.dshp-dock-resize-l{left:-2px;top:0;bottom:0;width:10px;cursor:ew-resize;background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 18%,transparent)}
-.dshp-dock-resize-l:hover,.dshp-dock-resize-r:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 42%,transparent)}
-.dshp-dock-resize-r{right:-2px;top:0;bottom:22px;width:10px;cursor:ew-resize;background:transparent}
-.dshp-dock-resize-b{left:10px;right:22px;bottom:-2px;height:10px;cursor:ns-resize;background:transparent}
-.dshp-dock-resize-b:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 35%,transparent)}
-.dshp-dock-head button{appearance:none;border:1px solid var(--dsw-alias-border-l1,#444);background:transparent;color:inherit;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
-.dshp-icon-btn{appearance:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 45%,transparent);border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,currentColor);cursor:pointer;font:13px/1 inherit;white-space:nowrap;flex:0 0 auto}
-.dshp-icon-btn:hover{border-color:var(--dsw-alias-brand-primary,#6dbf8c);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 12%,transparent);color:var(--dsw-alias-label-primary,currentColor)}
-.dshp-icon-btn.on{border-color:var(--dsw-alias-brand-primary,#6dbf8c);color:var(--dsw-alias-brand-primary,#6dbf8c);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 16%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 28%,transparent)}
-.dshp-hbtn{appearance:none;display:inline-flex;flex:0 0 auto;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 55%,transparent);background:transparent;color:var(--dsw-alias-label-secondary,currentColor);cursor:pointer;font:12px/1 inherit;padding:5px 10px;border-radius:8px;white-space:nowrap}
-.dshp-hbtn:hover{border-color:var(--dsw-alias-brand-primary,#6dbf8c);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 12%,transparent);color:var(--dsw-alias-label-primary,currentColor)}
-.dshp-hbtn.on{border-color:var(--dsw-alias-brand-primary,#6dbf8c);color:var(--dsw-alias-brand-primary,#6dbf8c);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 18%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 32%,transparent)}
-.dshp-live-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--dsw-alias-brand-primary,#6dbf8c);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 28%,transparent)}
-.dshp-hero-chip{display:inline-flex;align-items:center;margin-left:6px;flex:0 0 auto}
-.dshp-hero-chip-btn{appearance:none;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 50%,transparent);border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 10%,transparent);color:var(--dsw-alias-label-primary,currentColor);cursor:pointer;font:12.5px/1 inherit;white-space:nowrap}
-.dshp-hero-chip-btn:hover{border-color:var(--dsw-alias-brand-primary,#6dbf8c);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 18%,transparent)}
-.dshp-hero-chip-btn.on{border-color:var(--dsw-alias-brand-primary,#6dbf8c);color:var(--dsw-alias-brand-primary,#6dbf8c);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 18%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 32%,transparent)}
-.dshp-tab-chip{display:inline-flex;align-items:flex-end;flex:0 0 auto}
-.dshp-tab-btn{appearance:none;position:relative;border:none;background:transparent;cursor:pointer;padding:0 0 9px;font:500 13px/16px inherit;color:var(--dsw-alias-label-tertiary,currentColor);white-space:nowrap}
-.dshp-tab-btn:hover{color:var(--dsw-alias-label-primary,currentColor)}
-.dshp-tab-btn.on{color:var(--dsw-alias-brand-primary,#6dbf8c)}
-.dshp-tab-btn.on:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--dsw-alias-brand-primary,#6dbf8c)}
-/* 宿主工具条按钮常继承图标字体 / font-size:0 / color:transparent，字在 DOM 里但看不见（#169）。 */
-.dshp-hero-chip-btn,.dshp-tab-btn,.dshp-launch,.dshp-icon-btn,.dshp-hbtn,.dshp-btn,.dshp-dock-head button,.dshp-switch button{
-  font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif!important;
-  -webkit-text-fill-color:currentColor!important;
-  text-indent:0!important;
-  letter-spacing:normal!important;
-  overflow:visible!important;
-  text-overflow:clip!important;
-  width:auto!important;
-  max-width:none!important;
-}
-.dshp-hero-chip-btn{
-  font-size:12.5px!important;
-  line-height:1!important;
-  font-weight:600!important;
-  color:var(--dsw-alias-label-primary,var(--dshp-ink,#1a1916))!important;
-  -webkit-text-fill-color:var(--dsw-alias-label-primary,var(--dshp-ink,#1a1916))!important;
-  min-width:max-content!important;
-  height:28px!important;
-  padding:0 12px!important;
-}
-.dshp-hero-chip-btn.on{color:#2f6b4f!important;-webkit-text-fill-color:#2f6b4f!important}
-body[data-ds-dark-theme] .dshp-hero-chip-btn,.dshp-dock[data-theme="dusk"] .dshp-hero-chip-btn{color:#f4f1ea!important;-webkit-text-fill-color:#f4f1ea!important}
-body[data-ds-dark-theme] .dshp-hero-chip-btn.on,.dshp-dock[data-theme="dusk"] .dshp-hero-chip-btn.on{color:#6dbf8c!important;-webkit-text-fill-color:#6dbf8c!important}
-.dshp-tab-btn{font-size:13px!important;line-height:16px!important;font-weight:500!important;color:#5c564c!important;-webkit-text-fill-color:#5c564c!important;padding:0 4px 9px!important}
-.dshp-tab-btn.on{color:#2f6b4f!important;-webkit-text-fill-color:#2f6b4f!important}
-body[data-ds-dark-theme] .dshp-tab-btn{color:#c9c3b8!important;-webkit-text-fill-color:#c9c3b8!important}
-body[data-ds-dark-theme] .dshp-tab-btn.on{color:#6dbf8c!important;-webkit-text-fill-color:#6dbf8c!important}
-.dshp-launch{font-size:13px!important;line-height:1!important;font-weight:600!important;min-width:max-content!important}
-.dshp-btn{font-size:16px!important;line-height:24px!important;font-weight:600!important}
-.dshp-btn-primary{color:#fff!important;-webkit-text-fill-color:#fff!important}
-.dshp-btn-tiny{font-size:14px!important;line-height:20px!important}
-/* Glass follows the host color. Weight and background opacity are kept separate: the shell is translucent, the text sits on a more solid layer. */
-.dshp-dock{font-family:inherit;font-size:14px;line-height:1.6;font-weight:500;-webkit-font-smoothing:antialiased;text-shadow:none}
-.dshp-dock[data-theme="white"],.dshp-dock[data-theme="dusk"]{backdrop-filter:blur(22px) saturate(1.4)!important;-webkit-backdrop-filter:blur(22px) saturate(1.4)!important;color:var(--dshp-ink)!important;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 34%,transparent)!important;--dshp-glass:blur(18px) saturate(1.35);--dshp-accent:var(--dsw-alias-brand-primary,#3d8f68);--dshp-fill:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 14%,transparent)}
-.dshp-dock[data-theme="white"]{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fffcf7) 46%,transparent)!important;--dshp-paper:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fffcf7) 46%,transparent);--dshp-line:color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 34%,transparent);--dshp-hi:color-mix(in srgb,#fff 48%,transparent);--dshp-ink:var(--dsw-alias-label-primary,#16140f);--dshp-mute:color-mix(in srgb,var(--dsw-alias-label-primary,#16140f) 76%,var(--dsw-alias-label-secondary,#3c362e));--dshp-ok:#2f6b4f;--dshp-warn:#8a5a12;--dshp-bad:#9a3434;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 48%,transparent),0 16px 40px color-mix(in srgb,#000 16%,transparent)!important}
-.dshp-dock[data-theme="dusk"]{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#1c1e24) 42%,transparent)!important;--dshp-paper:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#1c1e24) 42%,transparent);--dshp-line:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 32%,transparent);--dshp-hi:color-mix(in srgb,#fff 10%,transparent);--dshp-ink:var(--dsw-alias-label-primary,#f4f1ea);--dshp-mute:color-mix(in srgb,var(--dsw-alias-label-primary,#f4f1ea) 84%,var(--dsw-alias-label-secondary,#c9c3b8));--dshp-ok:#8fd0a8;--dshp-warn:#e4c48a;--dshp-bad:#f0b4b4;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 10%,transparent),0 16px 40px color-mix(in srgb,#000 28%,transparent)!important}
-.dshp-dock .dshp-dock-head,.dshp-dock .dshp-dock-tabs{background:transparent!important;color:var(--dshp-ink)!important}
-.dshp-dock .dshp-dock-head,.dshp-dock .dshp-dock-head b,.dshp-dock .dshp-dock-head button,.dshp-dock .dshp-dock-tab,.dshp-dock .dshp-dock-tab.on{color:var(--dshp-ink)!important;text-shadow:none!important;font-weight:600}
-.dshp-dock .dshp-dock-tab{font-size:14px}
-.dshp-dock .dshp-dock-tab.on{border-bottom-color:var(--dsw-alias-brand-primary,#6d8f78)!important}
-body[data-ds-dark-theme] .dshp-launch{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#1c1e24) 42%,transparent);color:var(--dsw-alias-label-primary,#f4f1ea)}
-.dshp-dock-body pre{background:var(--dshp-fill)!important;color:var(--dshp-ink)!important;border:1px solid var(--dshp-line)!important}
 /* #196：暗色宿主里 --dsw-alias-brand-primary 解析为近白色（neutral-bluish-50 #f9fafb），
    任何“品牌色作底 + 白字”的按钮都会变成白底白字。暗色下主按钮统一改用绿色实底。 */
 body[data-ds-dark-theme] .dshp-btn-primary,
 .dshp-root[data-theme="dusk"] .dshp-btn-primary,
-.dshp-dock[data-theme="dusk"] .dshp-btn-primary,
 .dshp-restart-mask[data-theme="dusk"] .dshp-btn-primary{background:#3d8f68!important;border-color:#3d8f68!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 .dshp-root[data-theme="dusk"] .dshp-btn-primary:hover:not(:disabled),
-.dshp-dock[data-theme="dusk"] .dshp-btn-primary:hover:not(:disabled),
 .dshp-restart-mask[data-theme="dusk"] .dshp-btn-primary:hover:not(:disabled){background:#347a59!important;border-color:#347a59!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 `;
 
@@ -2386,452 +2283,22 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			return () => window.clearInterval(timer);
 		}
 
-		let dockBus = { open: false, listeners: new Set() };
-		function getDock() { return dockBus; }
-		function setDock(patch) {
-			dockBus = Object.assign({}, dockBus, patch);
-			dockBus.listeners.forEach((fn) => { try { fn(dockBus); } catch { /* ignore */ } });
-		}
-		function useDock() {
-			const [st, setSt] = useState(dockBus);
-			useEffect(() => {
-				const fn = (next) => setSt(next);
-				dockBus.listeners.add(fn);
-				return () => { dockBus.listeners.delete(fn); };
-			}, []);
-			return st;
-		}
-
-		function openDockClean() {
-			setDock({ open: true });
-		}
-		function toggleDock() {
-			setDock({ open: !dockBus.open });
-		}
-
-		const DOCK_GEOM_KEY = "dsh-purge-dock-geom-v4";
-		/* 默认停在右上，底边留在输入框上面。拖动之后停在用户松开的位置，只保证不拖出窗口。 */
-		const DOCK_COMPOSER_CLEAR = 172;
-		function defaultDockGeom() {
-			const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
-			const vh = typeof window !== "undefined" ? window.innerHeight : 800;
-			const w = Math.min(620, Math.max(380, vw - 16));
-			const y = 48;
-			const h = Math.max(240, Math.min(640, vh - y - DOCK_COMPOSER_CLEAR));
-			return { x: Math.max(8, vw - w - 8), y: y, w: w, h: h };
-		}
-		function clampDockGeom(g) {
-			const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
-			const vh = typeof window !== "undefined" ? window.innerHeight : 800;
-			const w = Math.min(Math.max(380, Number(g && g.w) || 620), Math.max(380, vw - 16));
-			const h = Math.min(Math.max(240, Number(g && g.h) || 520), Math.max(240, vh - 16));
-			const x = Math.min(Math.max(8, Number(g && g.x) || 8), Math.max(8, vw - w - 8));
-			const y = Math.min(Math.max(8, Number(g && g.y) || 8), Math.max(8, vh - Math.min(h, vh - 16) - 8));
-			return { x: x, y: y, w: w, h: h };
-		}
-		function loadDockGeom() {
-			try {
-				const raw = JSON.parse(window.localStorage.getItem(DOCK_GEOM_KEY) || "null");
-				if (raw && typeof raw === "object") return clampDockGeom(raw);
-			} catch { /* ignore */ }
-			return clampDockGeom(defaultDockGeom());
-		}
-		function saveDockGeom(g) {
-			try { window.localStorage.setItem(DOCK_GEOM_KEY, JSON.stringify(clampDockGeom(g))); } catch { /* ignore */ }
-		}
-
-		function PurgeDock() {
-			const t = useT();
-			const st = useDock();
-			const [geom, setGeom] = useState(() => loadDockGeom());
-			const [dockTheme, setDockTheme] = useState(detectHostTheme);
-			useEffect(() => {
-				const sync = () => setDockTheme(detectHostTheme());
-				sync();
-				const obs = new MutationObserver(sync);
-				if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ["data-ds-dark-theme", "class", "style"] });
-				obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ds-dark-theme", "class", "style"] });
-				const timer = window.setInterval(sync, 1500);
-				return () => { obs.disconnect(); window.clearInterval(timer); };
-			}, []);
-			useEffect(() => {
-				let uiTag = document.querySelector('style[data-dsh-purge-ui="1"]');
-				if (!uiTag) {
-					uiTag = document.createElement("style");
-					uiTag.setAttribute("data-dsh-purge-ui", "1");
-					uiTag.textContent = PURGE_CSS;
-					document.head.append(uiTag);
-				}
-				const widthTag = document.createElement("style");
-				widthTag.setAttribute("data-dsh-purge-dock-w", "1");
-				widthTag.textContent = ":root{--dshp-dock-w:" + geom.w + "px;--dshp-dock-h:" + geom.h + "px}";
-				document.head.append(widthTag);
-				return () => { widthTag.remove(); };
-			}, []);
-			useEffect(() => {
-				saveDockGeom(geom);
-				const tag = document.querySelector('style[data-dsh-purge-dock-w="1"]');
-				if (tag) tag.textContent = ":root{--dshp-dock-w:" + geom.w + "px;--dshp-dock-h:" + geom.h + "px}";
-			}, [geom]);
-			useEffect(() => {
-				const onResize = () => setGeom((g) => clampDockGeom(g));
-				window.addEventListener("resize", onResize);
-				return () => window.removeEventListener("resize", onResize);
-			}, []);
-			const startDrag = (e) => {
-				if (e.button !== 0) return;
-				if (e.target && e.target.closest && e.target.closest("button,a,input,select,textarea,label")) return;
-				e.preventDefault();
-				const sx = e.clientX;
-				const sy = e.clientY;
-				const ox = geom.x;
-				const oy = geom.y;
-				const move = (ev) => setGeom((g) => clampDockGeom({ x: ox + (ev.clientX - sx), y: oy + (ev.clientY - sy), w: g.w, h: g.h }));
-				const up = () => {
-					window.removeEventListener("mousemove", move);
-					window.removeEventListener("mouseup", up);
-				};
-				window.addEventListener("mousemove", move);
-				window.addEventListener("mouseup", up);
-			};
-			const startResize = (e) => {
-				if (e.button !== 0) return;
-				e.preventDefault();
-				e.stopPropagation();
-				const sx = e.clientX;
-				const sy = e.clientY;
-				const ow = geom.w;
-				const oh = geom.h;
-				const move = (ev) => setGeom((g) => clampDockGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: oh + (ev.clientY - sy) }));
-				const up = () => {
-					window.removeEventListener("mousemove", move);
-					window.removeEventListener("mouseup", up);
-				};
-				window.addEventListener("mousemove", move);
-				window.addEventListener("mouseup", up);
-			};
-			const startResizeLeft = (e) => {
-				if (e.button !== 0) return;
-				e.preventDefault();
-				e.stopPropagation();
-				const sx = e.clientX;
-				const ox = geom.x;
-				const ow = geom.w;
-				const move = (ev) => {
-					const dx = ev.clientX - sx;
-					setGeom((g) => clampDockGeom({ x: ox + dx, y: g.y, w: ow - dx, h: g.h }));
-				};
-				const up = () => {
-					window.removeEventListener("mousemove", move);
-					window.removeEventListener("mouseup", up);
-				};
-				window.addEventListener("mousemove", move);
-				window.addEventListener("mouseup", up);
-			};
-			const startResizeRight = (e) => {
-				if (e.button !== 0) return;
-				e.preventDefault();
-				e.stopPropagation();
-				const sx = e.clientX;
-				const ow = geom.w;
-				const move = (ev) => setGeom((g) => clampDockGeom({ x: g.x, y: g.y, w: ow + (ev.clientX - sx), h: g.h }));
-				const up = () => {
-					window.removeEventListener("mousemove", move);
-					window.removeEventListener("mouseup", up);
-				};
-				window.addEventListener("mousemove", move);
-				window.addEventListener("mouseup", up);
-			};
-			const startResizeBottom = (e) => {
-				if (e.button !== 0) return;
-				e.preventDefault();
-				e.stopPropagation();
-				const sy = e.clientY;
-				const oh = geom.h;
-				const move = (ev) => setGeom((g) => clampDockGeom({ x: g.x, y: g.y, w: g.w, h: oh + (ev.clientY - sy) }));
-				const up = () => {
-					window.removeEventListener("mousemove", move);
-					window.removeEventListener("mouseup", up);
-				};
-				window.addEventListener("mousemove", move);
-				window.addEventListener("mouseup", up);
-			};
-			const body = h(SettingsRoot, { t });
-			const panel = h("div", {
-				className: "dshp-dock",
-				"data-theme": dockTheme === "white" ? "white" : "dusk",
-				"data-open": st.open ? "1" : "0",
-				style: {
-					left: geom.x + "px",
-					top: geom.y + "px",
-					right: "auto",
-					bottom: "auto",
-					width: geom.w + "px",
-					height: geom.h + "px",
-				},
+		function PurgeNavIcon(props) {
+			const sz = (props && props.size) || 16;
+			return h("svg", {
+				width: sz,
+				height: sz,
+				viewBox: "0 0 16 16",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: "1.5",
+				strokeLinecap: "round",
+				strokeLinejoin: "round",
+				"aria-hidden": "true",
 			},
-				h("div", { className: "dshp-dock-head", onMouseDown: startDrag, title: "Drag to move the panel" },
-					h("b", null, "dsh-purge-lite"),
-					h("span", { style: { flex: 1 } }),
-					h("button", { type: "button", onClick: () => setDock({ open: false }) }, t("dock.close")),
-				),
-				h("div", { className: "dshp-dock-body" }, body),
-				h("div", { className: "dshp-dock-resize-l", title: "Drag to resize width", onMouseDown: startResizeLeft }),
-				h("div", { className: "dshp-dock-resize-r", title: "Drag to resize width", onMouseDown: startResizeRight }),
-				h("div", { className: "dshp-dock-resize-b", title: "Drag to resize height", onMouseDown: startResizeBottom }),
-				h("div", { className: "dshp-dock-resize", title: "Drag to resize", onMouseDown: startResize }),
+				h("path", { d: "M8 1.75L2.75 3.9V7.55C2.75 10.95 4.95 13.75 8 14.5C11.05 13.75 13.25 10.95 13.25 7.55V3.9L8 1.75Z" }),
+				h("path", { d: "M5.75 8.1L7.3 9.65L10.35 6.4" }),
 			);
-			let portal = null;
-			try {
-				const rd = require("react-dom");
-				if (rd && typeof rd.createPortal === "function" && typeof document !== "undefined" && document.body) {
-					portal = rd.createPortal(panel, document.body);
-				}
-			} catch { /* host 可能没暴露 react-dom */ }
-			return portal || panel;
-		}
-
-		function isAutoPushedFlexChild(el) {
-			if (!el || el.nodeType !== 1) return false;
-			if (/heroOptions/i.test(String(el.className || ""))) return true;
-			try {
-				return window.getComputedStyle(el).marginLeft === "auto";
-			} catch {
-				return false;
-			}
-		}
-
-		/** 跟在工作区/模式后面；不要落到 heroOptions（margin-left:auto）后面，否则新建会话会把芯片甩到行尾。 */
-		function placeHeroChip(row, el) {
-			if (!row || !el) return;
-			let auto = null;
-			for (let i = 0; i < row.children.length; i += 1) {
-				const kid = row.children[i];
-				if (kid !== el && isAutoPushedFlexChild(kid)) {
-					auto = kid;
-					break;
-				}
-			}
-			if (auto) {
-				if (el.nextElementSibling !== auto) row.insertBefore(el, auto);
-				return;
-			}
-			if (el.parentNode !== row || row.lastElementChild !== el) row.appendChild(el);
-		}
-
-		/** 紧挨最后一个对话页签，不要 append 到整行末尾。 */
-		function placeTabChip(row, el) {
-			if (!row || !el) return;
-			const tabs = row.querySelectorAll(":scope > [role='tab']");
-			const last = tabs[tabs.length - 1];
-			if (last) {
-				if (el.previousElementSibling !== last) last.after(el);
-				return;
-			}
-			if (el.parentNode !== row) row.appendChild(el);
-		}
-
-		function hasInlinePurgeEntry() {
-			if (typeof document === "undefined") return false;
-			const chipBtns = document.querySelectorAll(".dshp-hero-chip-btn, .dshp-tab-btn");
-			for (let i = 0; i < chipBtns.length; i += 1) {
-				const btn = chipBtns[i];
-				if (!btn || (btn.closest && btn.closest(".dshp-dock, .dshp-launch"))) continue;
-				if (btn.offsetParent || (btn.getClientRects && btn.getClientRects().length)) return true;
-			}
-			const nodes = document.querySelectorAll("button, [role='tab'], [role='button'], [class*='chip']");
-			for (let i = 0; i < nodes.length; i += 1) {
-				const el = nodes[i];
-				if (!el || el.classList.contains("dshp-launch")) continue;
-				if (el.closest && el.closest(".dshp-dock, .dshp-launch")) continue;
-				const label = String(el.textContent || "").trim();
-				if (label === "dsh-purge-lite" || label === "dsh-purge") return true;
-			}
-			return false;
-		}
-
-		function PurgeLauncher() {
-			const t = useT();
-			const st = useDock();
-			const [hide, setHide] = useState(hasInlinePurgeEntry);
-			useEffect(() => {
-				let syncTimer = null;
-				const sync = () => {
-					if (typeof document !== "undefined" && document.hidden) return;
-					setHide(hasInlinePurgeEntry());
-				};
-				const scheduleSync = () => {
-					if (syncTimer !== null || (typeof document !== "undefined" && document.hidden)) return;
-					syncTimer = setTimeout(() => {
-						syncTimer = null;
-						sync();
-					}, 180);
-				};
-				sync();
-				const obs = typeof MutationObserver !== "undefined"
-					? new MutationObserver(scheduleSync)
-					: null;
-				if (obs && document.body) obs.observe(document.body, { childList: true, subtree: true });
-				const iv = setInterval(sync, 3000);
-				return () => {
-					if (syncTimer !== null) clearTimeout(syncTimer);
-					if (obs) obs.disconnect();
-					clearInterval(iv);
-				};
-			}, []);
-			if (st.open || hide) return null;
-			return h("button", {
-				type: "button",
-				className: "dshp-launch",
-				"data-open": "0",
-				"data-hide": "0",
-				"data-testid": "dsh-purge-launch",
-				title: t("dock.newSession"),
-				onClick: () => toggleDock(),
-			}, t("dock.newSession"));
-		}
-
-		/** 首页：模式旁挂「dsh-purge-lite」→ 打开清洗面板。 */
-		function HeroNewSessionMount() {
-			const t = useT();
-			const st = useDock();
-			const [host, setHost] = useState(null);
-			useEffect(() => {
-				let dead = false;
-				let warnedMiss = false;
-				let ensureTimer = null;
-				const ensure = () => {
-					if (dead || typeof document === "undefined" || document.hidden) return;
-					/* 多路挂点兜底:语义化 data-* 优先,class 子串模糊匹配兜底(不绑定具体 CSS Module 哈希) */
-					const row =
-						document.querySelector('[data-dsh-hero-workspace-row]') ||
-						document.querySelector('[data-conversation-hero]') ||
-						document.querySelector('[class*="heroWorkspaceRow" i]') ||
-						document.querySelector('[class*="hero" i][class*="workspace" i][class*="row" i]');
-					if (!row) {
-						if (!warnedMiss) {
-							warnedMiss = true;
-							try { console.warn("[dsh-purge] HeroNewSessionMount: anchor row missing (the host may have changed)"); } catch { /* ignore */ }
-						}
-						setHost((prev) => (prev ? null : prev));
-						return;
-					}
-					warnedMiss = false;
-					let el = row.querySelector(":scope > .dshp-hero-chip");
-					if (!el) {
-						el = document.createElement("div");
-						el.className = "dshp-hero-chip";
-						el.setAttribute("data-testid", "dsh-purge-hero-chip");
-					}
-					placeHeroChip(row, el);
-					setHost((prev) => (prev === el ? prev : el));
-				};
-				const scheduleEnsure = () => {
-					if (dead || ensureTimer !== null || (typeof document !== "undefined" && document.hidden)) return;
-					ensureTimer = setTimeout(() => {
-						ensureTimer = null;
-						ensure();
-					}, 180);
-				};
-				ensure();
-				const obs = typeof MutationObserver !== "undefined"
-					? new MutationObserver(scheduleEnsure)
-					: null;
-				if (obs && document.body) obs.observe(document.body, { childList: true, subtree: true });
-				const iv = setInterval(ensure, 3000);
-				return () => {
-					dead = true;
-					if (ensureTimer !== null) clearTimeout(ensureTimer);
-					if (obs) obs.disconnect();
-					clearInterval(iv);
-				};
-			}, []);
-			if (!host) return null;
-			const btn = h("button", {
-				type: "button",
-				className: "dshp-hero-chip-btn" + (st.open ? " on" : ""),
-				title: t("dock.newSession"),
-				onClick: () => toggleDock(),
-			},
-				st.open ? h("span", { className: "dshp-live-dot", "aria-hidden": "true" }) : null,
-				t("dock.newSession"),
-			);
-			try {
-				const rd = require("react-dom");
-				if (rd && typeof rd.createPortal === "function") return rd.createPortal(btn, host);
-			} catch { /* host 可能没暴露 react-dom */ }
-			return null;
-		}
-
-		/** 挂在「对话 / 轨迹 / 上下文」这一排，紧挨上下文。 */
-		function TabRowPurgeMount() {
-			const t = useT();
-			const st = useDock();
-			const [host, setHost] = useState(null);
-			useEffect(() => {
-				let dead = false;
-				let warnedMiss = false;
-				let ensureTimer = null;
-				const ensure = () => {
-					if (dead || typeof document === "undefined" || document.hidden) return;
-					/* 多路挂点兜底:data-* 优先,ARIA / class 子串兜底 */
-					/* The tab row may be labelled in the host locale; match either language. */
-					const zhConversationTab = String.fromCharCode(0x5bf9, 0x8bdd);
-					const row =
-						document.querySelector("[data-conversation-tabs]") ||
-						document.querySelector("[data-conversation-tabrow]") ||
-						document.querySelector("[role='tablist'][aria-label*='" + zhConversationTab + "'], [role='tablist'][aria-label*='Conversation' i]") ||
-						document.querySelector("[class*='conversation' i][class*='tab' i][class*='row' i]");
-					if (!row) {
-						if (!warnedMiss) {
-							warnedMiss = true;
-							try { console.warn("[dsh-purge] TabRowPurgeMount: tab row anchor missing"); } catch { /* ignore */ }
-						}
-						setHost((prev) => (prev ? null : prev));
-						return;
-					}
-					warnedMiss = false;
-					let el = row.querySelector(":scope > .dshp-tab-chip");
-					if (!el) {
-						el = document.createElement("div");
-						el.className = "dshp-tab-chip";
-						el.setAttribute("data-testid", "dsh-purge-tab-chip");
-					}
-					placeTabChip(row, el);
-					setHost((prev) => (prev === el ? prev : el));
-				};
-				const scheduleEnsure = () => {
-					if (dead || ensureTimer !== null || (typeof document !== "undefined" && document.hidden)) return;
-					ensureTimer = setTimeout(() => {
-						ensureTimer = null;
-						ensure();
-					}, 180);
-				};
-				ensure();
-				const obs = typeof MutationObserver !== "undefined"
-					? new MutationObserver(scheduleEnsure)
-					: null;
-				if (obs && document.body) obs.observe(document.body, { childList: true, subtree: true });
-				const iv = setInterval(ensure, 3000);
-				return () => {
-					dead = true;
-					if (ensureTimer !== null) clearTimeout(ensureTimer);
-					if (obs) obs.disconnect();
-					clearInterval(iv);
-				};
-			}, []);
-			if (!host) return null;
-			const btn = h("button", {
-				type: "button",
-				className: "dshp-tab-btn" + (st.open ? " on" : ""),
-				title: st.open ? (t("dock.inSession") + " · On") : (t("dock.inSession") + " · Click to open"),
-				onClick: () => toggleDock(),
-			}, t("dock.inSession"));
-			try {
-				const rd = require("react-dom");
-				if (rd && typeof rd.createPortal === "function") return rd.createPortal(btn, host);
-			} catch { /* host 可能没暴露 react-dom */ }
-			return null;
 		}
 
 
@@ -3067,11 +2534,22 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			ctx.effect(() => ctx.locale.register(NS, { zh, en }), "dsh-purge-lite: dictionaries");
 			const t = ctx.locale.bind(NS);
 			translate = t;
+			ctx.slots.inject("settings.section.icon", () => ctx.slots.register({
+				name: "settings.section.icon",
+				id: "dsh-purge-lite",
+			}, (props) => h(PurgeNavIcon, { size: props && props.size ? props.size : 16 })));
+			ctx.slots.inject("settings.section", () => ctx.slots.register({
+				name: "settings.section",
+				id: "dsh-purge-lite",
+				order: 55,
+				label: () => ctx.locale.bind(NS)("nav"),
+				locale: NS,
+			}, (props) => h(SettingsRoot, { t: (props && typeof props.t === "function") ? props.t : ctx.locale.bind(NS) })));
 			ctx.slots.inject("shell.overlay", () => ctx.slots.register({
 				name: "shell.overlay",
-				id: "dsh-purge-lite-dock",
+				id: "dsh-purge-lite-rewind",
 				order: 50,
-			}, () => h(react.Fragment, null, h(PurgeLauncher), h(PurgeDock), h(HeroNewSessionMount), h(TabRowPurgeMount), h(RewindDockMount))));
+			}, () => h(RewindDockMount)));
 			try {
 				if (typeof ctx.inject === "function") {
 					ctx.inject(["sessions", "uiWorkspace", "workspaces", "conversation"], (host) => installRewindUi(host));

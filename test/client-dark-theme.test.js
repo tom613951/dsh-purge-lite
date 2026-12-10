@@ -20,7 +20,6 @@ test("#196 暗色宿主主按钮不再使用近白色品牌底", () => {
 	for (const selector of [
 		'body[data-ds-dark-theme] .dshp-btn-primary',
 		'.dshp-root[data-theme="dusk"] .dshp-btn-primary',
-		'.dshp-dock[data-theme="dusk"] .dshp-btn-primary',
 		'.dshp-restart-mask[data-theme="dusk"] .dshp-btn-primary',
 	]) {
 		const body = rule(selector);
