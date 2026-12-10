@@ -100,7 +100,9 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 		}
 
 		const zh = {
-			nav: "破甲清洗",
+			nav: "dsh-purge-lite",
+			"ver.host": "DSH v{v}",
+			"ver.plugin": "插件 v{v}",
 			"power.title": "破甲总开关",
 			"power.on": "开 · 提示词注入 + 宿主补丁生效",
 			"power.off": "关 · 不注入，宿主回到原版",
@@ -330,7 +332,9 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 		};
 
 		const en = {
-			nav: "Purge Lite",
+			nav: "dsh-purge-lite",
+			"ver.host": "DSH v{v}",
+			"ver.plugin": "Plugin v{v}",
 			"power.title": "Purge power",
 			"power.on": "On · prompt inject + host patches active",
 			"power.off": "Off · no inject, host restored",
@@ -1495,11 +1499,13 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 			if (tally.skipped) metricNotes.push(t("metric.skipShort", { n: tally.skipped }));
 
 			const localVer = (s && s.plugin_version) || "";
+			const hostVer = (s && s.host_version) || "";
 			return h("section", { className: "dshp-panel", "aria-label": t("purge.title") },
 				h("div", { className: "dshp-head" },
 					h("h3", { className: "dshp-title" }, t("purge.title")),
 					h("div", { className: "dshp-row", style: { margin: 0 } },
-						localVer ? h("span", { className: "dshp-pill" }, "v" + localVer) : null,
+						hostVer ? h("span", { className: "dshp-pill" }, t("ver.host", { v: hostVer })) : null,
+						localVer ? h("span", { className: "dshp-pill" }, t("ver.plugin", { v: localVer })) : null,
 						h("span", { className: "dshp-pill" }, t("surface." + hostSurface)),
 					),
 				),

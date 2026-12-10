@@ -37,6 +37,11 @@ test("lite purity: manifest, cordis.patch.yml, client.js, and runtime modules us
 
   const client = fs.readFileSync(path.join(REPO_ROOT, "client.js"), "utf8");
   assert.match(client, /id: "dsh-purge-lite"/);
+  assert.equal(client.includes('nav: "dsh-purge-lite"'), true);
+  assert.equal(client.includes('"ver.host"'), true);
+  assert.equal(client.includes('"ver.plugin"'), true);
+  assert.equal(client.includes("s.host_version"), true);
+  assert.equal(client.includes("s.plugin_version"), true);
   assert.equal(client.includes('"settings.section"'), true);
   assert.equal(client.includes('"settings.section.icon"'), true);
   assert.equal(client.includes("HeroNewSessionMount"), false);
