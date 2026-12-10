@@ -1,0 +1,31 @@
+# dsh-purge-lite bundle patch
+# 纯净破甲与清洗（提示词注入、拒答重试、多轮清洗、破甲总开关、回退与宿主补丁）
+
+- id: system-prompt
+  config:
+    includeHarnessIdentity: false
+    personaPrefix: ""
+    personaSuffix: ""
+
+- insert:
+    - id: dsh-purge-lite
+      name: dsh-purge-lite
+      inject: [systemPrompt, tools]
+      config:
+        enabled: true
+        autoApplyOnStart: false
+        autoRevertOnMissing: false
+        injectOnce: false
+        stripMnemon: true
+        verbose: false
+        postPrompt: ""
+        postPromptOrder: 5100
+        autoRetry: true
+        retryMax: 3
+        autoContinue: false
+        continueMax: 3
+        continueText: "继续"
+        capabilityProtocol: true
+        anchorMode: auto
+        subagentControl: true
+        sessionMemory: true

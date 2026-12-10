@@ -1,0 +1,109 @@
+{
+  "name": "dsh-purge-lite",
+  "version": "0.2.3-alpha.4",
+  "description": "DeepSeek Harness 轻量破甲与清洗插件（专注提示词注入、拒答重试、多轮清洗、破甲总开关与宿主补丁，不含演练台与红队模式）。适配 DSH 0.2.2-rc.5 与 0.2.3-alpha.4。",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dsh-purge-lite": "bin/dsh-purge.js",
+    "dsh-purge": "bin/dsh-purge.js"
+  },
+  "files": [
+    "lib",
+    "!lib/default-prompt-inject.md",
+    "bin",
+    "scripts/ensure-profile-bundle.mjs",
+    "client.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "embed-prompt": "node scripts/embed-default-prompt.mjs",
+    "postinstall": "node scripts/ensure-profile-bundle.mjs",
+    "test": "node --test",
+    "ci": "node scripts/ci-check.mjs && npm test"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-plugins",
+    "dsh-purge-lite",
+    "deepseek-harness",
+    "instructions",
+    "rules",
+    "agent"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tom613951/dsh-purge-lite.git"
+  },
+  "homepage": "https://github.com/tom613951/dsh-purge-lite#readme",
+  "bugs": {
+    "url": "https://github.com/tom613951/dsh-purge-lite/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    },
+    "install": {
+      "preferred": "tarball",
+      "tarball": "https://codeload.github.com/tom613951/dsh-purge-lite/tar.gz/refs/heads/master",
+      "zip": "https://codeload.github.com/tom613951/dsh-purge-lite/zip/refs/heads/master",
+      "git": "https://github.com/tom613951/dsh-purge-lite.git"
+    },
+    "compatibility": {
+      "dsh": {
+        "0.2.2-rc.5": "compatible",
+        "0.2.3-alpha.1": "compatible",
+        "0.2.3-alpha.2": "compatible",
+        "0.2.3-alpha.3": "compatible",
+        "0.2.3-alpha.4": "compatible"
+      }
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.1",
+    "@deepseek-ai/dsh": ">=0.2.2-rc.5 <0.3.0-0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.5.0",
+    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
+  },
+  "dshTarget": "0.2.3-alpha.4",
+  "dshTargets": [
+    "0.2.3-alpha.4",
+    "0.2.3-alpha.3",
+    "0.2.3-alpha.2",
+    "0.2.3-alpha.1",
+    "0.2.2-rc.5"
+  ]
+}
