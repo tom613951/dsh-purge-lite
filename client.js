@@ -1330,8 +1330,9 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 							}
 							if (action === "apply" || action === "revert") {
 								setNeedsRestart(true);
+							} else {
+								setNotice({ kind: "ok", text: tr("ok.done") });
 							}
-							setNotice({ kind: "ok", text: tr("ok.done") });
 							loadAll();
 						})
 						.catch((e) => {
