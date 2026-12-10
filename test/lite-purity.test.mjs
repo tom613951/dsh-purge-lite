@@ -44,6 +44,9 @@ test("lite purity: manifest, cordis.patch.yml, client.js, and runtime modules us
   assert.equal(client.includes("s.plugin_version"), true);
   assert.equal(client.includes('"settings.section"'), true);
   assert.equal(client.includes('"settings.section.icon"'), true);
+  assert.equal(client.includes('"need.restart"'), true);
+  assert.equal(client.includes("RestartAsk"), false);
+  assert.equal(client.includes("dshp-restart-mask"), false);
   assert.equal(client.includes("HeroNewSessionMount"), false);
   assert.equal(client.includes("TabRowPurgeMount"), false);
   assert.equal(client.includes("PurgeLauncher"), false);

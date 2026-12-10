@@ -151,6 +151,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"warn.noInject": "未写入 prompt-inject.md 时将使用内置默认提示词。点「保存」或「应用」可写入当前内容。",
 			"warn.hostVersion": "当前宿主是 {v}，插件适配的是 {t}。官方原文对不上时补丁会显示「漂移」，建议换回适配的宿主版本。",
 			"need.prompt": "提示词是空的，必须先添加提示词。",
+			"need.restart": "需重启",
 			"btn.restoreInject": "恢复默认",
 			"saved.restoreInject": "已恢复默认提示词",
 			"skip": "跳过",
@@ -383,6 +384,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"warn.noInject": "Using built-in default prompt until prompt-inject.md is written. Click Save or Apply to write the current text.",
 			"warn.hostVersion": "This host is {v}, but the plugin targets {t}. When the official source no longer matches, patches show up as “drifted” — switch back to the targeted host version.",
 			"need.prompt": "The prompt is empty. Add a prompt first.",
+			"need.restart": "Restart required",
 			"btn.restoreInject": "Reset default",
 			"saved.restoreInject": "Default prompt restored",
 			"skip": "Skipped",
@@ -668,16 +670,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 .dshp-modal h4{margin:0 0 8px;font-family:inherit;font-size:18px;line-height:28px;font-weight:600}
 .dshp-modal p{margin:0 0 16px;font-size:14px;line-height:20px;text-wrap:pretty}
 .dshp-modal-ops{display:flex;justify-content:flex-end;gap:8px}
-.dshp-restart-mask{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.62);font-family:inherit}
-.dshp-restart-card{width:min(420px,100%);box-sizing:border-box;padding:16px;border-radius:16px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fffcf7) 46%,transparent);color:var(--dsw-alias-label-primary,#16140f);border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 34%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 42%,transparent),0 16px 40px color-mix(in srgb,#000 22%,transparent);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
-.dshp-restart-card h4{margin:0 0 8px;font-family:inherit;font-size:20px;font-weight:600;line-height:28px;color:inherit}
-.dshp-restart-card p{margin:0 0 16px;font-size:16px;font-weight:500;line-height:24px;color:inherit}
-.dshp-restart-card .dshp-modal-ops{display:flex;justify-content:flex-end;gap:8px}
-.dshp-restart-card .dshp-btn{padding:8px 12px;font-size:16px;font-weight:600;color:var(--dsw-alias-label-primary,#16140f);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2,#fff) 40%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary,#6d8f78) 34%,transparent)}
-.dshp-restart-card .dshp-btn-primary,.dshp-restart-card .dshp-btn-primary:hover:not(:disabled){color:#fff;background:var(--dsw-alias-brand-primary,#2f6b4f);border-color:var(--dsw-alias-brand-primary,#2f6b4f)}
-body[data-ds-dark-theme] .dshp-restart-card,.dshp-restart-mask[data-theme="dusk"] .dshp-restart-card{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#1c1e24) 42%,transparent);color:#f4f1ea;border-color:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 32%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 10%,transparent),0 16px 40px color-mix(in srgb,#000 28%,transparent)}
-body[data-ds-dark-theme] .dshp-restart-card .dshp-btn,.dshp-restart-mask[data-theme="dusk"] .dshp-restart-card .dshp-btn{color:#f4f1ea;background:color-mix(in srgb,#1c1e24 42%,transparent);border-color:color-mix(in srgb,#6dbf8c 32%,transparent)}
-body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary:hover:not(:disabled),.dshp-restart-mask[data-theme="dusk"] .dshp-restart-card .dshp-btn-primary,.dshp-restart-mask[data-theme="dusk"] .dshp-restart-card .dshp-btn-primary:hover:not(:disabled){color:#fff;background:#3d8f68;border-color:#3d8f68}
 .dshp-notice{font-size:12px;line-height:16px}
 .dshp-notice.is-ok{color:var(--dshp-ok)}
 .dshp-notice.is-bad{color:var(--dshp-bad)}
@@ -727,11 +719,9 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
 /* #196：暗色宿主里 --dsw-alias-brand-primary 解析为近白色（neutral-bluish-50 #f9fafb），
    任何“品牌色作底 + 白字”的按钮都会变成白底白字。暗色下主按钮统一改用绿色实底。 */
 body[data-ds-dark-theme] .dshp-btn-primary,
-.dshp-root[data-theme="dusk"] .dshp-btn-primary,
-.dshp-restart-mask[data-theme="dusk"] .dshp-btn-primary{background:#3d8f68!important;border-color:#3d8f68!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+.dshp-root[data-theme="dusk"] .dshp-btn-primary{background:#3d8f68!important;border-color:#3d8f68!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
-.dshp-root[data-theme="dusk"] .dshp-btn-primary:hover:not(:disabled),
-.dshp-restart-mask[data-theme="dusk"] .dshp-btn-primary:hover:not(:disabled){background:#347a59!important;border-color:#347a59!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+.dshp-root[data-theme="dusk"] .dshp-btn-primary:hover:not(:disabled){background:#347a59!important;border-color:#347a59!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 `;
 
 		function statusKind(st) {
@@ -1144,35 +1134,7 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 			);
 		}
 
-		function RestartAsk(props) {
-			const node = h("div", {
-				className: "dshp-restart-mask",
-				"data-theme": props.theme === "dusk" ? "dusk" : "white",
-				role: "dialog",
-				"aria-modal": "true",
-				"aria-labelledby": "dshp-restart-title",
-				onClick: (e) => { if (e.target === e.currentTarget && props.onLater) props.onLater(); },
-			},
-				h("div", { className: "dshp-restart-card" },
-					h("h4", { id: "dshp-restart-title" }, props.t("restart.ask.title")),
-					h("p", null, props.t("restart.ask.body")),
-					h("div", { className: "dshp-modal-ops" },
-						h(Btn, { onClick: props.onLater }, props.t("restart.notNow")),
-						h(Btn, { kind: "primary", onClick: props.onRestart }, props.t("restart.now")),
-					),
-				),
-			);
-			try {
-				const rd = require("react-dom");
-				if (rd && typeof rd.createPortal === "function" && typeof document !== "undefined" && document.body) {
-					return rd.createPortal(node, document.body);
-				}
-			} catch { /* host 可能没暴露 react-dom */ }
-			return node;
-		}
-
 		function PurgifySection() {
-			useEffect(() => () => stopRestartPolling(), []);
 			const t = useT();
 			const tRef = useRef(t);
 			tRef.current = t;
@@ -1183,9 +1145,7 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 			const [patchBusy, setPatchBusy] = useState(false);
 			const [powerBusy, setPowerBusy] = useState(false);
 			const [powerOn, setPowerOn] = useState(true);
-			const [askRestart, setAskRestart] = useState(false);
-			const suppressRestartAsk = useRef(false);
-			const restartPending = useRef(false);
+			const [needsRestart, setNeedsRestart] = useState(false);
 			const [notice, setNotice] = useState({ kind: "idle", text: "" });
 			const actionTicket = useRef(0);
 			const overrideRef = useRef("");
@@ -1208,18 +1168,15 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 				apiJson("/dsh-purge/status")
 					.then((d) => {
 						if (d && d.ok) {
-							restartPending.current = false;
 							setState(d);
 							if (d.power) setPowerOn(d.power.enabled !== false);
-							if (d.boot_full_quit && !suppressRestartAsk.current) setAskRestart(true);
+							if (d.boot_full_quit) setNeedsRestart(true);
 						} else {
-							if (restartPending.current) return;
 							setState({ ok: false, patches_total: 0, patches_applied: 0, patch_status: {}, has_backup: false });
 							setNotice({ kind: "error", text: tr("err.status", { error: (d && d.error) || "bad response" }) });
 						}
 					})
 					.catch((e) => {
-						if (restartPending.current) return;
 						setState({ ok: false, patches_total: 0, patches_applied: 0, patch_status: {}, has_backup: false });
 						setNotice({ kind: "error", text: tr("err.status", { error: e.message }) });
 					});
@@ -1286,6 +1243,7 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 							return;
 						}
 						setPowerOn(d.enabled !== false);
+						if (d.needsRestart) setNeedsRestart(true);
 						setNotice({ kind: "ok", text: tr(next ? "power.notice.on" : "power.notice.off") });
 						loadAll();
 					})
@@ -1297,7 +1255,6 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 			}, [loadAll]);
 
 			const rejectNeedPrompt = useCallback((tr) => {
-				setAskRestart(false);
 				setNotice({ kind: "error", text: tr("need.prompt") });
 				setTimeout(() => window.alert(tr("need.prompt")), 0);
 			}, []);
@@ -1308,7 +1265,6 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 				const ticket = ++actionTicket.current;
 				const run = () => {
 					setPatchBusy(true);
-					setAskRestart(false);
 					setNotice({ kind: "idle", text: "" });
 					setState((prev) => Object.assign({}, prev || {}, {
 						apply_progress: {
@@ -1368,19 +1324,12 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 									kind: "error",
 									text: tr("restart.incomplete", { detail: parts.join("；") }),
 								});
+								setNeedsRestart(true);
 								loadAll();
-								if (d.restarting || d.needs_full_quit) {
-									suppressRestartAsk.current = false;
-									setAskRestart(true);
-								}
 								return;
 							}
-							if (action === "apply") {
-								setNotice({ kind: "ok", text: tr("ok.done") });
-								loadAll();
-								suppressRestartAsk.current = false;
-								setAskRestart(true);
-								return;
+							if (action === "apply" || action === "revert") {
+								setNeedsRestart(true);
 							}
 							setNotice({ kind: "ok", text: tr("ok.done") });
 							loadAll();
@@ -1401,7 +1350,6 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 				const ticket = ++actionTicket.current;
 				const go = () => {
 					setPatchBusy(true);
-					setAskRestart(false);
 					setNotice({ kind: "idle", text: "" });
 					const content = readPromptBox();
 					apiJson("/dsh-purge/override", {
@@ -1545,26 +1493,13 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 				h("div", { className: "dshp-row", style: { marginTop: 12 } },
 					h(Btn, { kind: "primary", disabled: patchBusy || !overrideLoaded, onClick: () => doAction("apply", "action.apply") }, patchBusy ? t("btn.apply.busy") : t("btn.apply")),
 					h(Btn, { kind: "danger", disabled: patchBusy, onClick: () => doAction("revert", "action.revert") }, t("btn.revert")),
+					needsRestart ? h("span", { className: "dshp-pill is-wait", role: "status" }, t("need.restart")) : null,
 					noticeNode(notice),
 				),
 				h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("apply.hint")),
 				s && !s.ai_base ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 } }, hostText(t, "warn.noRoot", hostSurface)) : null,
 				s && s.ai_base && s.override_status === "missing" ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("warn.noInject")) : null,
 				s && s.ai_base && s.host_supported === false ? h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 } }, t("warn.hostVersion", { v: s.host_version || "?", t: s.host_target || "?" })) : null,
-				askRestart ? h(RestartAsk, {
-					t: t,
-					theme: detectHostTheme(),
-					onLater: () => {
-						suppressRestartAsk.current = true;
-						setAskRestart(false);
-					},
-					onRestart: () => {
-						suppressRestartAsk.current = true;
-						restartPending.current = true;
-						setAskRestart(false);
-						restartDsh(setNotice, function (busy) { if (!busy) restartPending.current = false; }, t, hostSurface);
-					},
-				}) : null,
 				h("div", { className: "dshp-sub" },
 					h("h4", null, t("override.title")),
 					h("div", { className: "dshp-row", style: { margin: 0 } },
@@ -1591,110 +1526,6 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 			);
 		}
 
-		function reopenAfterRestart() {
-			window.location.reload();
-		}
-
-		/* 重启/卸载后的 500ms 轮询共用一个定时器：组件卸载或流程取消时要能停掉，
-		   否则面板关掉之后它还会跑到 90 秒超时。 */
-		let restartPollTimer = 0;
-		function stopRestartPolling() {
-			if (restartPollTimer) { clearTimeout(restartPollTimer); restartPollTimer = 0; }
-		}
-
-		function waitForRestart(setNotice, setBusy, t) {
-			stopRestartPolling();
-			const started = Date.now();
-			// 必须先看到旧进程掉线，再等新进程就绪；否则同进程立刻 200 会被当成「重启成功」又弹重启。
-			let sawDown = false;
-			const ping = () => {
-				fetch("/dsh-purge/status", { cache: "no-store", credentials: "same-origin" })
-					.then((r) => (r.ok ? r.json() : Promise.reject()))
-					.then((d) => {
-						if (!sawDown) {
-							retry();
-							return;
-						}
-						if (d && d.ok && d.ready !== false) reopenAfterRestart();
-						else retry();
-					})
-					.catch(() => {
-						sawDown = true;
-						retry();
-					});
-			};
-			const retry = () => {
-				if (Date.now() - started > 90000) {
-					setNotice({ kind: "error", text: t("restart.timeout") });
-					setBusy(false);
-					return;
-				}
-				restartPollTimer = setTimeout(ping, 500);
-			};
-			restartPollTimer = setTimeout(ping, 800);
-		}
-
-		let restartOnce = false;
-
-		function restartDsh(setNotice, setBusy, t, surface) {
-			if (restartOnce) return;
-			const safeSetNotice = (next) => {
-				if (typeof setNotice !== "function") return;
-				if (next && typeof next === "object") {
-					setNotice(Object.assign({}, next, { text: normalizeNoticeText(next.text) }));
-					return;
-				}
-				setNotice({ kind: "ok", text: normalizeNoticeText(next) });
-			};
-			const surf = surface || clientGuessSurface() || "desktop";
-			const desktop = surf === "desktop" || clientGuessSurface() === "desktop";
-			restartOnce = true;
-			setBusy(true);
-			safeSetNotice({ kind: "ok", text: hostText(t, "restarting", surf) });
-			const stop = (error) => {
-				restartOnce = false;
-				safeSetNotice({ kind: "error", text: error ? t("restart.fail", { error: normalizeNoticeText(error) }) : t("restart.notStarted") });
-				setBusy(false);
-			};
-			let sawDrop = false;
-			const watch = setTimeout(() => {
-				if (sawDrop) return;
-				stop("");
-			}, 25000);
-			fetch("/dsh-purge/restart", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
-				.then((r) => r.json())
-				.then((d) => {
-					if (!d.ok) throw new Error(d.error || "restart failed");
-					const next = (d && d.surface) || surf;
-					const full = next === "desktop" || (d && d.fullApp) || desktop;
-					if (full && d.already) {
-						safeSetNotice({ kind: "ok", text: hostText(t, "restarting", next) });
-						return;
-					}
-					if (full && d.restarting === false) {
-						clearTimeout(watch);
-						stop(d.error || "not started");
-						return;
-					}
-					safeSetNotice({ kind: "ok", text: hostText(t, "restarting", next) });
-					if (full) return;
-					clearTimeout(watch);
-					restartOnce = false;
-					waitForRestart(safeSetNotice, setBusy, t);
-				})
-				.catch((e) => {
-					const msg = String((e && e.message) || e || "");
-					const dropped = /failed to fetch|networkerror|load failed/i.test(msg) || e.name === "TypeError";
-					if (dropped && desktop) {
-						sawDrop = true;
-						clearTimeout(watch);
-						return;
-					}
-					clearTimeout(watch);
-					stop(msg || "restart failed");
-				});
-		}
-
 		function detectHostTheme() {
 			try {
 				if (typeof document !== "undefined") {
@@ -1716,7 +1547,6 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 		}
 
 		function SettingsRoot(props) {
-			useEffect(() => () => stopRestartPolling(), []);
 			const t = typeof props.t === "function" ? props.t : ((key) => key);
 			const [theme, setTheme] = useState(readTheme);
 			useEffect(() => {
