@@ -673,6 +673,8 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 .dshp-notice{font-size:12px;line-height:16px}
 .dshp-notice.is-ok{color:var(--dshp-ok)}
 .dshp-notice.is-bad{color:var(--dshp-bad)}
+.dshp-restart-hint{color:#dc2626;font-weight:700;font-size:13px;line-height:20px}
+body[data-ds-dark-theme] .dshp-restart-hint,.dshp-root[data-theme="dusk"] .dshp-restart-hint{color:#f87171}
 .dshp-skel{height:12px;border-radius:4px;background:var(--dshp-fill);animation:dshp-pulse 1.2s var(--dshp-ease) infinite}
 .dshp-active{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin-bottom:12px;border-radius:8px}
 .dshp-active b{font-family:inherit;font-weight:600}
@@ -1244,7 +1246,7 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 						}
 						setPowerOn(d.enabled !== false);
 						if (d.needsRestart) setNeedsRestart(true);
-						setNotice({ kind: "ok", text: tr(next ? "power.notice.on" : "power.notice.off") });
+						setNotice({ kind: "idle", text: "" });
 						loadAll();
 					})
 					.catch((e) => {
@@ -1485,7 +1487,10 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 						h("i", null),
 					),
 					h("div", { className: "dshp-power-txt" },
-						h("b", null, t("power.title") + " · " + (powerOn ? "ON" : "OFF")),
+						h("b", null,
+							t("power.title") + " · " + (powerOn ? "ON" : "OFF"),
+							needsRestart ? h("span", { className: "dshp-restart-hint", role: "status", style: { marginLeft: 8 } }, t("need.restart")) : null,
+						),
 						h("span", null, powerBusy ? t("power.busy") : (powerOn ? t("power.on") : t("power.off"))),
 					),
 				),
@@ -1493,8 +1498,7 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 				h(TuningSection, { onSaved: loadAll }),
 				h("div", { className: "dshp-row", style: { marginTop: 12 } },
 					h(Btn, { kind: "primary", disabled: patchBusy || !overrideLoaded, onClick: () => doAction("apply", "action.apply") }, patchBusy ? t("btn.apply.busy") : t("btn.apply")),
-					h(Btn, { kind: "danger", disabled: patchBusy, onClick: () => doAction("revert", "action.revert") }, t("btn.revert")),
-					needsRestart ? h("span", { className: "dshp-pill is-wait", role: "status" }, t("need.restart")) : null,
+					needsRestart ? h("span", { className: "dshp-restart-hint", role: "status" }, t("need.restart")) : null,
 					noticeNode(notice),
 				),
 				h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("apply.hint")),
