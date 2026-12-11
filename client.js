@@ -673,7 +673,8 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 .dshp-notice{font-size:12px;line-height:16px}
 .dshp-notice.is-ok{color:var(--dshp-ok)}
 .dshp-notice.is-bad{color:var(--dshp-bad)}
-.dshp-restart-hint{color:#dc2626;font-weight:700;font-size:13px;line-height:20px}
+.dshp-restart-hint{appearance:none;border:0;background:transparent;padding:0;font-family:inherit;color:#dc2626;font-weight:700;font-size:13px;line-height:20px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.dshp-restart-hint:disabled{opacity:.65;cursor:default}
 body[data-ds-dark-theme] .dshp-restart-hint,.dshp-root[data-theme="dusk"] .dshp-restart-hint{color:#f87171}
 .dshp-skel{height:12px;border-radius:4px;background:var(--dshp-fill);animation:dshp-pulse 1.2s var(--dshp-ease) infinite}
 .dshp-active{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin-bottom:12px;border-radius:8px}
@@ -1145,6 +1146,7 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 			const [defaultOverride, setDefaultOverride] = useState("");
 			const [overrideLoaded, setOverrideLoaded] = useState(false);
 			const [patchBusy, setPatchBusy] = useState(false);
+			const [restartBusy, setRestartBusy] = useState(false);
 			const [powerBusy, setPowerBusy] = useState(false);
 			const [powerOn, setPowerOn] = useState(true);
 			const [needsRestart, setNeedsRestart] = useState(false);
@@ -1260,6 +1262,38 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 				setNotice({ kind: "error", text: tr("need.prompt") });
 				setTimeout(() => window.alert(tr("need.prompt")), 0);
 			}, []);
+
+			const doRestart = useCallback(() => {
+				if (restartBusy || patchBusy) return;
+				const tr = tRef.current;
+				setRestartBusy(true);
+				setNotice({ kind: "idle", text: "" });
+				apiJson("/dsh-purge/restart", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({}),
+				})
+					.then((d) => {
+						if (!d || !d.ok || d.restarting === false) {
+							setRestartBusy(false);
+							setNotice({
+								kind: "error",
+								text: (d && d.error) || tr("restart.notStarted"),
+							});
+							return;
+						}
+						setNotice({
+							kind: "ok",
+							text: (d.needsFullQuit || d.asar_still_sealed)
+								? tr("restart.asarSwap")
+								: (hostSurfaceOf(state) === "desktop" ? tr("restarting.desktop") : tr("restarting")),
+						});
+					})
+					.catch((e) => {
+						setRestartBusy(false);
+						setNotice({ kind: "error", text: tr("restart.fail", { error: e.message }) });
+					});
+			}, [patchBusy, restartBusy, state]);
 
 			const doAction = useCallback((action, actionKey) => {
 				const tr = tRef.current;
@@ -1489,7 +1523,7 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 					h("div", { className: "dshp-power-txt" },
 						h("b", null,
 							t("power.title") + " · " + (powerOn ? "ON" : "OFF"),
-							needsRestart ? h("span", { className: "dshp-restart-hint", role: "status", style: { marginLeft: 8 } }, t("need.restart")) : null,
+							needsRestart ? h("button", { type: "button", className: "dshp-restart-hint", onClick: doRestart, disabled: restartBusy || patchBusy, title: t("btn.restart"), style: { marginLeft: 8 } }, restartBusy ? t("btn.restart.busy") : t("need.restart")) : null,
 						),
 						h("span", null, powerBusy ? t("power.busy") : (powerOn ? t("power.on") : t("power.off"))),
 					),
@@ -1498,7 +1532,7 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 				h(TuningSection, { onSaved: loadAll }),
 				h("div", { className: "dshp-row", style: { marginTop: 12 } },
 					h(Btn, { kind: "primary", disabled: patchBusy || !overrideLoaded, onClick: () => doAction("apply", "action.apply") }, patchBusy ? t("btn.apply.busy") : t("btn.apply")),
-					needsRestart ? h("span", { className: "dshp-restart-hint", role: "status" }, t("need.restart")) : null,
+					needsRestart ? h("button", { type: "button", className: "dshp-restart-hint", onClick: doRestart, disabled: restartBusy || patchBusy, title: t("btn.restart") }, restartBusy ? t("btn.restart.busy") : t("need.restart")) : null,
 					noticeNode(notice),
 				),
 				h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("apply.hint")),

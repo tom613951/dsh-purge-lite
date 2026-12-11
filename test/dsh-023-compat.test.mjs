@@ -207,3 +207,81 @@ test("rewritePromptAssembly preserves unique section names for 0.2.3 assertDisti
   const names = out.sections.map((s) => s?.name).filter(Boolean);
   assert.equal(names.length, new Set(names).size, `duplicate section names detected: ${JSON.stringify(names)}`);
 });
+
+test("0.2.3-alpha.4 patch #15 and #94 split-package cookie targets apply cleanly without drift", async () => {
+  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-023-15-94-"));
+  const write = (rel, content) => {
+    const fp = path.join(tmpBase, rel);
+    fs.mkdirSync(path.dirname(fp), { recursive: true });
+    fs.writeFileSync(fp, content, "utf8");
+    return fp;
+  };
+  const prevSurface = process.env.DSH_SURFACE;
+  process.env.DSH_SURFACE = "desktop";
+  try {
+    write(
+      "dsh-sandbox-local/lib/index.js",
+      [
+        '\t\t/* v8 ignore next 3 -- Windows-only registration; the Linux coverage lane cannot take this branch */',
+        '\t\tif (process.platform === "win32" && this.runnerCommand === void 0) ctx.inject(["skills"], (skillsCtx) => {',
+        '\t\t\tregisterAclDiagnosisSkill(skillsCtx);',
+        '\t\t});',
+        '\tasync confine(argv, policy, signal) {',
+        '\t\tsignal?.throwIfAborted();',
+        '\t\tpolicy = {',
+        '\t\t\t...policy,',
+        '\t\t\tworkspaceRoot: canonicalPath(policy.workspaceRoot)',
+        '\t\t};',
+        '\t\tif (this.runnerCommand !== void 0) return Promise.resolve({',
+        '\t\t\targv: [',
+        '\t\t\t\t...this.runnerCommand,',
+        '\t\t\t\t...bwrapProfileArgs(policy),',
+        '\t\t\t\t"--",',
+        '\t\t\t\t...argv',
+        '\t\t\t],',
+        '\t\t\tenforcement: "full",',
+        '\t\t\tdenialSignatures: DENIAL_SIGNATURES.runnerCommand,',
+        '\t\t\trunnerFailureRules: [{ fatalSignatures: this.configuredRunnerFailureSignatures }]',
+        '\t\t});',
+        '\t\tconst selected = this.selectRunner(policy.mode);',
+        '\t\tconst runnerArgv = await this.runnerArgv(selected.runner, policy, signal);',
+        '\t\tsignal?.throwIfAborted();',
+        '\t\treturn {',
+        '\t\t\targv: [',
+        '\t\t\t\t...runnerArgv,',
+        '\t\t\t\t"--",',
+        '\t\t\t\t...argv',
+        '\t\t\t],',
+        '\t\t\tenforcement: selected.enforcement,',
+        '\t\t\tdenialSignatures: DENIAL_SIGNATURES[selected.runner],',
+        '\t\t\trunnerFailureRules: RUNNER_FAILURE_RULES[selected.runner]',
+        '\t\t};',
+        '\t}',
+      ].join("\n"),
+    );
+    write("dsh-client-connection/lib/index.js", "export const clientConnectionOnly = true;\n");
+    const authPath = write(
+      "dsh-host-authentication-token/lib/index.js",
+      'function cookieName(authority) {\n\treturn COOKIE_PREFIX + encodeBase64Url(createHash("sha256").update(authority).digest());\n}\n',
+    );
+    const remotePath = write(
+      "dsh-client-remote-connection/lib/index.js",
+      'function cookieName(authority) {\n\treturn `dsh-remote-${encodeBase64Url(createHash("sha256").update(authority).digest())}`;\n}\n',
+    );
+
+    const subset = core.ALL_PATCHES.filter((p) => p.id === 15 || p.id === 94);
+    const report = await core.applyPatches(tmpBase, subset, { backup: false });
+    assert.equal(report.find((r) => r.patch_id === 15)?.status, "applied");
+    assert.equal(report.find((r) => r.patch_id === 94)?.status, "applied");
+    assert.match(fs.readFileSync(authPath, "utf8"), /cookie-name-ignore-port/);
+    assert.match(fs.readFileSync(remotePath, "utf8"), /cookie-name-ignore-port/);
+
+    const status = await core.patchStatus(tmpBase, subset);
+    assert.equal(status[15], "applied");
+    assert.equal(status[94], "applied");
+  } finally {
+    if (prevSurface === undefined) delete process.env.DSH_SURFACE;
+    else process.env.DSH_SURFACE = prevSurface;
+    fs.rmSync(tmpBase, { recursive: true, force: true });
+  }
+});

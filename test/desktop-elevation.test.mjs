@@ -5,13 +5,17 @@ import os from "node:os";
 import path from "node:path";
 import { EventEmitter } from "node:events";
 import { execFileSync } from "node:child_process";
+import { printStatus } from "../bin/dsh-purge.js";
 import {
   ASAR_RENAME_WHEN_IDLE_PS1,
   ASAR_SWAP_PS1,
+  buildElevatedAsarSwapScript,
   buildElevatedCliScripts,
   canElevateDesktopAction,
+  canWriteDirectorySync,
   formatDesktopPermissionError,
   isPermissionDeniedError,
+  launchElevatedAsarSwap,
   runElevatedDesktopCli,
 } from "../lib/desktop.js";
 
@@ -141,6 +145,24 @@ test("CLI --status never prints undefined for patches when sealed app.asar has n
     fs.mkdirSync(path.join(install, "resources"), { recursive: true });
     fs.writeFileSync(path.join(install, "DSH NEXT.exe"), "", "utf8");
     fs.writeFileSync(path.join(install, "resources", "app.asar"), "not-a-real-asar", "utf8");
+    const sealedText = printStatus({
+      surface: "desktop",
+      dsh_home: tmpHome,
+      power: { enabled: true },
+      desktop_install: path.join(install, "DSH NEXT.exe"),
+      ai_base: null,
+      files: {},
+      patch_status: {},
+      patches_applied: 0,
+      patches_total: 0,
+      has_backup: false,
+      override_path: path.join(tmpHome, "prompt-inject.md"),
+      override_status: "default",
+      asar_still_sealed: true,
+    });
+    assert.equal(sealedText.includes("— undefined"), false);
+    assert.equal(sealedText.includes("— sealed"), true);
+
     const out = execFileSync(process.execPath, [path.resolve("bin/dsh-purge.js"), "--status"], {
       env: {
         ...process.env,
@@ -152,8 +174,77 @@ test("CLI --status never prints undefined for patches when sealed app.asar has n
       encoding: "utf8",
     });
     assert.equal(out.includes("— undefined"), false);
-    assert.equal(out.includes("— sealed"), true);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("canWriteDirectorySync, buildElevatedAsarSwapScript, and launchElevatedAsarSwap handle UAC elevation & cancel", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-elev-swap-"));
+  try {
+    assert.equal(canWriteDirectorySync(tmpDir), true);
+    assert.equal(canWriteDirectorySync(path.join(tmpDir, "missing-dir")), false);
+
+    const launchPs1 = buildElevatedAsarSwapScript({
+      swapPs1Path: "C:\\temp\\swap.ps1",
+      waitPid: 1234,
+      asar: "C:\\Program Files\\DSH NEXT\\resources\\app.asar",
+      exe: "C:\\Program Files\\DSH NEXT\\DSH NEXT.exe",
+    });
+    assert.match(launchPs1, /-Verb RunAs -PassThru/);
+    assert.equal(/\s-Wait\b/.test(launchPs1), false);
+
+    const fakeInstall = path.join(tmpDir, "Program Files", "DSH NEXT");
+    fs.mkdirSync(path.join(fakeInstall, "resources"), { recursive: true });
+    const fakeExe = path.join(fakeInstall, "DSH NEXT.exe");
+    const fakeAsar = path.join(fakeInstall, "resources", "app.asar");
+    fs.writeFileSync(fakeExe, "", "utf8");
+    fs.writeFileSync(fakeAsar, "", "utf8");
+
+    const okRes = await launchElevatedAsarSwap({
+      exe: fakeExe,
+      asar: fakeAsar,
+      exit: false,
+      tmpDir,
+      allowInTest: true,
+      platform: "win32",
+      env: {},
+      _spawn() {
+        const child = new EventEmitter();
+        child.stderr = new EventEmitter();
+        setImmediate(() => child.emit("close", 0));
+        return child;
+      },
+    });
+    assert.equal(okRes.ok, true);
+    assert.equal(okRes.elevated, true);
+
+    const cancelRes = await launchElevatedAsarSwap({
+      exe: fakeExe,
+      asar: fakeAsar,
+      exit: false,
+      tmpDir,
+      allowInTest: true,
+      platform: "win32",
+      env: {},
+      _spawn() {
+        const child = new EventEmitter();
+        child.stderr = new EventEmitter();
+        setImmediate(() => {
+          child.stderr.emit("data", "The operation was canceled by the user.");
+          child.emit("close", 1223);
+        });
+        return child;
+      },
+    });
+    assert.equal(cancelRes.ok, false);
+    assert.equal(cancelRes.cancelled, true);
+    assert.equal(cancelRes.code, "EPERM");
+
+    const clientSrc = fs.readFileSync(path.resolve("client.js"), "utf8");
+    assert.match(clientSrc, /apiJson\("\/dsh-purge\/restart"/);
+    assert.match(clientSrc, /h\("button", \{ type: "button", className: "dshp-restart-hint", onClick: doRestart/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

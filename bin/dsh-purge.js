@@ -6,6 +6,7 @@ import * as rules from "../lib/rules.js";
 import * as reapply from "../lib/reapply.js";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { findDesktopAppExecutable } from "../lib/desktop.js";
 import { readTuning, writeTuning, TUNING_DEFAULTS } from "../lib/tuning.js";
 
@@ -19,7 +20,7 @@ function writeCliResult(payload) {
   } catch { /* ignore */ }
 }
 
-function printStatus(state) {
+export function printStatus(state) {
   const out = [];
   out.push("dsh-purge-lite 状态 / Status");
   out.push("  宿主 / surface " + (state.surface || "web"));
@@ -397,7 +398,17 @@ async function main() {
   }
 }
 
-main().catch((e) => {
-  console.error("[dsh-purge] error:", e);
-  process.exit(1);
-});
+let isMain = false;
+if (process.argv[1]) {
+  try {
+    isMain = import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
+  } catch {
+    isMain = false;
+  }
+}
+if (isMain) {
+  main().catch((e) => {
+    console.error("[dsh-purge] error:", e);
+    process.exit(1);
+  });
+}
