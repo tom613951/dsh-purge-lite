@@ -88,7 +88,7 @@ test("runElevatedDesktopCli reads structured result, handles UAC cancel, and cle
         child.stderr = new EventEmitter();
         const outerPath = args[args.length - 1];
         const outerText = fs.readFileSync(outerPath, "utf8");
-        const m = outerText.match(/'([^']+dsh-purge-elev-in-[^']+\.ps1)'/);
+        const m = outerText.match(/['"]"?([^'"]+dsh-purge-elev-in-[^'"]+\.ps1)"?['"]/);
         assert.ok(m, "outer script must reference inner ps1 path");
         const innerText = fs.readFileSync(m[1], "utf8");
         const r = innerText.match(/DSH_PURGE_RESULT_FILE = '([^']+)'/);
@@ -194,12 +194,16 @@ test("canWriteDirectorySync, buildElevatedAsarSwapScript, and launchElevatedAsar
 
     const launchPs1 = buildElevatedAsarSwapScript({
       swapPs1Path: "C:\\temp\\swap.ps1",
+      innerPs1Path: "C:\\temp\\swap-in.ps1",
       waitPid: 1234,
       asar: "C:\\Program Files\\DSH NEXT\\resources\\app.asar",
       exe: "C:\\Program Files\\DSH NEXT\\DSH NEXT.exe",
     });
-    assert.match(launchPs1, /-Verb RunAs -PassThru/);
-    assert.equal(/\s-Wait\b/.test(launchPs1), false);
+    assert.match(launchPs1.innerPs1, /-AsarPath 'C:\\Program Files\\DSH NEXT\\resources\\app\.asar'/);
+    assert.match(launchPs1.innerPs1, /-ExePath 'C:\\Program Files\\DSH NEXT\\DSH NEXT\.exe'/);
+    assert.match(launchPs1.outerPs1, /-Verb RunAs -PassThru/);
+    assert.match(launchPs1.outerPs1, /'"C:\\temp\\swap-in\.ps1"'/);
+    assert.equal(/\s-Wait\b/.test(launchPs1.outerPs1), false);
 
     const fakeInstall = path.join(tmpDir, "Program Files", "DSH NEXT");
     fs.mkdirSync(path.join(fakeInstall, "resources"), { recursive: true });
