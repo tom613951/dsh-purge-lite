@@ -6,6 +6,7 @@ import path from "node:path";
 import { EventEmitter } from "node:events";
 import { execFileSync } from "node:child_process";
 import { printStatus } from "../bin/dsh-purge.js";
+import { extractPermissionError } from "../lib/core.js";
 import {
   ASAR_RENAME_WHEN_IDLE_PS1,
   ASAR_SWAP_PS1,
@@ -62,8 +63,14 @@ test("buildElevatedCliScripts safely quotes paths and handles ELECTRON_RUN_AS_NO
     dshSurface: "desktop",
     resultPath: "C:\\Temp\\r.json",
     innerPs1Path: "C:\\Temp\\in.ps1",
+    swapWaitPid: 4321,
   });
   assert.match(electronMode.innerPs1, /\$env:ELECTRON_RUN_AS_NODE = '1'/);
+  assert.match(electronMode.innerPs1, /\$env:DSH_PURGE_SWAP_WAIT_PID = '4321'/);
+  assert.match(ASAR_SWAP_PS1, /\[int\]\$InitialDelayMs = 0/);
+  assert.equal(extractPermissionError(null, [{ path: "x", status: "write_error:Error: EPERM: operation not permitted" }]).includes("EPERM"), true);
+  assert.equal(extractPermissionError({ errors: [["x", "Error: EACCES"]] }, []), "x: Error: EACCES");
+  assert.equal(extractPermissionError({ errors: [] }, [{ path: "x", status: "applied" }], { ok: true }), "");
 });
 
 test("runElevatedDesktopCli reads structured result, handles UAC cancel, and cleans temp files", async () => {

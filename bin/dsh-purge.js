@@ -7,7 +7,7 @@ import * as reapply from "../lib/reapply.js";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { findDesktopAppExecutable } from "../lib/desktop.js";
+import { findDesktopAppExecutable, scheduleAsarSwapRestart } from "../lib/desktop.js";
 import { readTuning, writeTuning, TUNING_DEFAULTS } from "../lib/tuning.js";
 
 const args = process.argv.slice(2);
@@ -240,7 +240,8 @@ async function main() {
   console.log(printStatus(state));
   console.log("");
 
-  if (mode === "--apply") {
+  if (mode === "--apply" || mode === "--apply-restart") {
+    const swapAndRestart = mode === "--apply-restart";
     core.applyRuntimeEnv();
     core.clearDesktopLocateCache();
     let located;
@@ -336,8 +337,32 @@ async function main() {
       console.log(`  ⚠ 写入应用记录失败 / failed to write applied stamp: ${e && e.message ? e.message : e}`);
     }
     let swapped = null;
-    if (located?.handoff && core.desktopAsarStillSealed()) {
-      swapped = core.scheduleSealedDesktopRestart(located.handoff);
+    const sealed = core.desktopAsarStillSealed();
+    const handoff = located?.handoff || (swapAndRestart && sealed ? core.sealedAsarHandoff({ discover: true }) : null);
+    if (swapAndRestart && handoff && sealed) {
+      const waitPid = Number(process.env.DSH_PURGE_SWAP_WAIT_PID || 0) || process.pid;
+      writeCliResult({
+        ok: true,
+        applied: summary.applied,
+        already: summary.already,
+        failed: 0,
+        needsRestart: true,
+        asar_still_sealed: true,
+        asar_swap_started: true,
+        cmd_flash: flash,
+      });
+      swapped = scheduleAsarSwapRestart({
+        exe: handoff.exe,
+        asar: handoff.asar,
+        waitPid,
+        exit: false,
+        initialDelayMs: 600,
+      });
+      console.log("  ⏳ 已通过管理员权限调度退出客户端、移出 app.asar 并重启。");
+      return;
+    }
+    if (handoff && sealed) {
+      swapped = core.scheduleSealedDesktopRestart(handoff);
       if (swapped?.renamed) console.log("  ✓ app.asar 已移出，重启 dsh 即从解开目录加载");
       else if (swapped?.pending) console.log("  ⏳ app.asar 正在占用，已后台排期退出客户端后自动移出");
     }
@@ -346,8 +371,8 @@ async function main() {
       applied: summary.applied,
       already: summary.already,
       failed: 0,
-      needsRestart: Boolean(located?.handoff || summary.applied > 0),
-      asar_still_sealed: core.desktopAsarStillSealed(),
+      needsRestart: Boolean(handoff || summary.applied > 0),
+      asar_still_sealed: sealed,
       asar_swap_started: Boolean(swapped?.renamed || swapped?.pending),
       cmd_flash: flash,
     });
