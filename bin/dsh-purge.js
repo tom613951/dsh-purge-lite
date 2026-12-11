@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import * as core from "../lib/core.js";
+import * as power from "../lib/power.js";
 import * as rules from "../lib/rules.js";
 import * as reapply from "../lib/reapply.js";
 import fs from "node:fs";
@@ -9,6 +10,14 @@ import { findDesktopAppExecutable } from "../lib/desktop.js";
 import { readTuning, writeTuning, TUNING_DEFAULTS } from "../lib/tuning.js";
 
 const args = process.argv.slice(2);
+
+function writeCliResult(payload) {
+  const fp = String(process.env.DSH_PURGE_RESULT_FILE || "").trim();
+  if (!fp) return;
+  try {
+    core.atomicWriteSync(fp, `${JSON.stringify(payload)}\n`, "utf8");
+  } catch { /* ignore */ }
+}
 
 function printStatus(state) {
   const out = [];
@@ -53,7 +62,7 @@ function printStatus(state) {
     out.push(`  宿主版本 / host  ${state.host_version}${compat}`);
   }
   for (const p of core.ALL_PATCHES) {
-    const s = state.patch_status[p.id];
+    const s = state.patch_status[p.id] || (state.asar_still_sealed ? "sealed" : "unlocated");
     const mark = s === "applied" ? "✓" : s === "pending" ? "✗" : s === "drifted" ? "!" : "·";
     out.push(`    ${mark} [#${String(p.id).padEnd(2)}] ${p.name.padEnd(30)} ${p.layer}/${p.layer_en} — ${s}`);
   }
@@ -174,7 +183,36 @@ async function main() {
     const before = await core.gatherState();
     const current = before.power?.enabled !== false;
     const next = mode === "--on" ? true : mode === "--off" ? false : !current;
-    const r = await core.setPurgePower(next, { source: "cli" });
+    let r = await core.setPurgePower(next, { source: "cli" });
+    if (!r.ok && r.errors?.some(([, e]) => core.isPermissionDeniedError(e))) {
+      if (core.canElevateDesktopAction()) {
+        const elev = await core.runElevatedDesktopCli(next ? "on" : "off", { dshHome: before.dsh_home });
+        if (elev?.ok) {
+          r = { ...elev, power_file: r.power_file, enabled: next };
+        } else {
+          power.writePowerFile(before.dsh_home, current, { source: "rollback-eperm" });
+          const msg = elev?.error || core.formatDesktopPermissionError("EPERM");
+          writeCliResult({ ok: false, enabled: current, code: "EPERM", error: msg });
+          console.log(`[ERROR] ${msg}`);
+          process.exit(1);
+        }
+      } else {
+        power.writePowerFile(before.dsh_home, current, { source: "rollback-eperm" });
+        const msg = core.formatDesktopPermissionError(r.errors.map(([, e]) => e).join("; "));
+        writeCliResult({ ok: false, enabled: current, code: "EPERM", error: msg });
+        console.log(`[ERROR] ${msg}`);
+        process.exit(1);
+      }
+    }
+    writeCliResult({
+      ok: r.ok !== false,
+      enabled: r.enabled,
+      applied: r.applied || 0,
+      reverted: r.reverted || 0,
+      backfilled: r.backfilled || 0,
+      needsRestart: Boolean(r.needsRestart),
+      errors: r.errors || [],
+    });
     console.log(`破甲总开关 / power: ${current ? "开 on" : "关 off"} → ${r.enabled ? "开 on" : "关 off"}`);
     console.log(`  power_file  ${r.power_file}`);
     console.log(`  宿主补丁     applied=${r.applied} reverted=${r.reverted}${r.backfilled ? ` backfilled=${r.backfilled}` : ""}`);
@@ -205,30 +243,66 @@ async function main() {
     core.applyRuntimeEnv();
     core.clearDesktopLocateCache();
     let located;
+    let applyRes;
     try {
       located = await core.resolveOfficialAiBase(state.ai_base, { forApply: true });
+      if (located?.aiBase) state.ai_base = located.aiBase;
+      if (!state.ai_base) {
+        const msg = core.missingAiBaseMessage();
+        writeCliResult({ ok: false, error: msg });
+        console.log("[ERROR] " + msg);
+        console.log("  fix: 把 DSH_BASE 指到含 dsh-agent-instructions/lib 的 @deepseek-ai 目录");
+        process.exit(1);
+      }
+      if (located?.extracted && located.handoff?.archive) {
+        core.writeUnpackedAsarStamp(located.handoff.archive);
+      }
+      const inject = rules.resolveInjectText(state.dsh_home);
+      if (!inject.text) {
+        const msg = "提示词和规则集都是空的，必须先添加提示词";
+        writeCliResult({ ok: false, error: msg });
+        console.log("[ERROR] " + msg);
+        process.exit(1);
+      }
+      applyRes = await core.applyPatchesAllHosts(core.ALL_PATCHES, {
+        preserveClientBundles: false,
+        forApply: true,
+      });
+      if (applyRes?.ok === false) {
+        const err = new Error(applyRes.error || "apply failed");
+        if (core.isPermissionDeniedError(applyRes.error)) err.code = "EPERM";
+        throw err;
+      }
     } catch (e) {
-      console.log("[ERROR] " + String(e && e.message ? e.message : e));
+      if (core.isPermissionDeniedError(e)) {
+        if (core.canElevateDesktopAction()) {
+          console.log("  → 桌面安装目录受 UAC 保护，正在请求管理员权限…");
+          const elev = await core.runElevatedDesktopCli("apply", { dshHome: state.dsh_home });
+          if (elev?.ok) {
+            writeCliResult(elev);
+            console.log(`✓ 已通过管理员权限完成清洗（applied=${elev.applied ?? "?"}, failed=${elev.failed ?? 0}）。`);
+            if (elev.asar_still_sealed || elev.needsRestart) {
+              console.log("  ⏳ app.asar 已排期/移出，重启 dsh 后完全生效。");
+            }
+            console.log("全部完成 / All done。重启 dsh 生效 / Restart dsh to take effect.");
+            return;
+          }
+          const msg = elev?.error || core.formatDesktopPermissionError(e);
+          writeCliResult({ ok: false, code: "EPERM", error: msg });
+          console.log("[ERROR] " + msg);
+          process.exit(1);
+        }
+        const msg = core.formatDesktopPermissionError(e);
+        writeCliResult({ ok: false, code: "EPERM", error: msg });
+        console.log("[ERROR] " + msg);
+        process.exit(1);
+      }
+      const msg = String(e && e.message ? e.message : e);
+      writeCliResult({ ok: false, error: msg });
+      console.log("[ERROR] " + msg);
       process.exit(1);
     }
-    if (located?.aiBase) state.ai_base = located.aiBase;
-    if (!state.ai_base) {
-      console.log("[ERROR] " + core.missingAiBaseMessage());
-      console.log("  fix: 把 DSH_BASE 指到含 dsh-agent-instructions/lib 的 @deepseek-ai 目录");
-      process.exit(1);
-    }
-    if (located?.extracted && located.handoff?.archive) {
-      core.writeUnpackedAsarStamp(located.handoff.archive);
-    }
-    const inject = rules.resolveInjectText(state.dsh_home);
-    if (!inject.text) {
-      console.log("[ERROR] 提示词和规则集都是空的，必须先添加提示词");
-      process.exit(1);
-    }
-    const { hosts, report } = await core.applyPatchesAllHosts(core.ALL_PATCHES, {
-      preserveClientBundles: false,
-      forApply: true,
-    });
+    const { hosts, report } = applyRes;
     for (const h of hosts) console.log(`  宿主 / host → ${h.aiBase}`);
     for (const r of report) {
       const m = r.status === "applied" ? "✓ 已清洗" : r.status === "already" ? "- 已是最新" : r.status === "missing_file" ? "⚠ 文件缺失" : `✗ ${r.status}`;
@@ -240,9 +314,17 @@ async function main() {
       console.log(`  多宿主 / multi-host: ${hosts.length} 份 @deepseek-ai 已清洗`);
     }
     console.log("  - 使用已有提示词文件");
-    const failed = core.summarizeApplyReport(report).failed || [];
+    const summary = core.summarizeApplyReport(report);
+    const failed = summary.failed || [];
     console.log("");
     if (failed.length > 0) {
+      writeCliResult({
+        ok: false,
+        applied: summary.applied,
+        already: summary.already,
+        failed: failed.length,
+        error: `${failed.length} failed patch(es)`,
+      });
       console.log(`✗ 完成但有 ${failed.length} 个补丁失败 / finished with ${failed.length} failed patch(es)`);
       process.exit(1);
     }
@@ -252,18 +334,50 @@ async function main() {
     } catch (e) {
       console.log(`  ⚠ 写入应用记录失败 / failed to write applied stamp: ${e && e.message ? e.message : e}`);
     }
+    let swapped = null;
     if (located?.handoff && core.desktopAsarStillSealed()) {
-      const swapped = core.scheduleSealedDesktopRestart(located.handoff);
+      swapped = core.scheduleSealedDesktopRestart(located.handoff);
       if (swapped?.renamed) console.log("  ✓ app.asar 已移出，重启 dsh 即从解开目录加载");
       else if (swapped?.pending) console.log("  ⏳ app.asar 正在占用，已后台排期退出客户端后自动移出");
     }
+    writeCliResult({
+      ok: true,
+      applied: summary.applied,
+      already: summary.already,
+      failed: 0,
+      needsRestart: Boolean(located?.handoff || summary.applied > 0),
+      asar_still_sealed: core.desktopAsarStillSealed(),
+      asar_swap_started: Boolean(swapped?.renamed || swapped?.pending),
+      cmd_flash: flash,
+    });
     console.log("全部完成 / All done。重启 dsh 生效 / Restart dsh to take effect.");
   } else if (mode === "--revert") {
     if (state.ai_base || core.enumeratePatchAiBases().length) {
       const { reverted, errors } = await core.revertAllHosts();
+      if (errors.some(([, e]) => core.isPermissionDeniedError(e))) {
+        if (core.canElevateDesktopAction()) {
+          const elev = await core.runElevatedDesktopCli("revert", { dshHome: state.dsh_home });
+          if (elev?.ok) {
+            writeCliResult(elev);
+            console.log(`  ✓ 已通过管理员权限还原 / Reverted cleanly`);
+            return;
+          }
+          const msg = elev?.error || core.formatDesktopPermissionError("EPERM");
+          writeCliResult({ ok: false, code: "EPERM", error: msg });
+          console.log(`[ERROR] ${msg}`);
+          process.exit(1);
+        }
+        const msg = core.formatDesktopPermissionError(errors.map(([, e]) => e).join("; "));
+        writeCliResult({ ok: false, code: "EPERM", error: msg });
+        console.log(`[ERROR] ${msg}`);
+        process.exit(1);
+      }
+      writeCliResult({ ok: errors.length === 0, reverted: reverted.length, errors: errors.length });
       for (const p of reverted) console.log(`  ✓ 已还原 / Reverted ${p}`);
       for (const [p, e] of errors) console.log(`  ⚠ 还原失败 ${p}: ${e}`);
       if (reverted.length === 0) console.log("  - 没有补丁备份可还原 / no patch backup");
+    } else {
+      writeCliResult({ ok: true, reverted: 0, errors: 0 });
     }
     console.log("");
     console.log("回滚完成 / Revert done。重启 dsh 后恢复 / restart to restore.");
