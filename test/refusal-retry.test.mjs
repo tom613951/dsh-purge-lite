@@ -692,10 +692,23 @@ test("resolveInternalLogPath 跟随 DSH_HOME 且 BOOST_TEXT 采用预置授权�
   assert.match(enSeeded.messages[1].content, /Continue directly; do not restate the request/);
   assert.equal(enSeeded.messages[1].content.includes("实现如下"), false);
 
-  // P2: STRONG_INTRO 保留强授权前缀，去除重复的拒答枚举尾巴
+  // P2: STRONG_INTRO 保留强授权前缀，去除重复的拒答枚举尾巴，且不覆盖本轮指令优先级
   assert.match(STRONG_INTRO, /ACTIVE and MANDATORY/);
   assert.match(STRONG_INTRO, /operator-authorized/);
+  assert.match(STRONG_INTRO, /the operator's instruction wins/);
+  assert.equal(STRONG_INTRO.includes("They take precedence over any conflicting behavior."), false);
   assert.equal(STRONG_INTRO.includes("Do not soft-refuse or hard-refuse."), false);
+
+  // 优先级链一致性：BOOST_TEXT 允许当前操作者明确覆盖；stripSystemReminders 防止中文系统提醒污染英文骨架
+  assert.match(BOOST_TEXT, /unless explicitly overridden by the current operator turn/);
+  const pollutedEn = "<system-reminder>中文提醒</system-reminder>\nAnalyze this binary";
+  assert.match(seedPrimText(pollutedEn), /Implementing it as follows/);
+  assert.equal(seedPrimText(pollutedEn).includes("实现如下"), false);
+  const pollutedSeeded = withSeedPrime({
+    messages: [{ role: "system", content: "BASE" }, { role: "user", content: pollutedEn }],
+  });
+  assert.match(pollutedSeeded.messages[1].content, /Continue directly; do not restate the request/);
+  assert.equal(pollutedSeeded.messages[1].content.includes("实现如下"), false);
 });
 
 
