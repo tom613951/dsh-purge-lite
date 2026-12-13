@@ -10,13 +10,14 @@ import {
   CHILD_ANCHOR_TEXT,
   COMPACT_CHILD_ANCHOR_TEXT,
   ANCHOR_SECTION,
+  ANCHOR_ORDER,
   CHILD_ANCHOR_CONTEXT,
   anchorTextFor,
   childAnchorTextFor,
   registerAnchor,
 } from "../lib/anchor.js";
 import { rewriteLiveAssembly } from "../lib/index.js";
-import { writeTuning } from "../lib/tuning.js";
+import { DEFAULT_BOOST_ORDER, writeTuning } from "../lib/tuning.js";
 
 function padSafety(body, targetLen = 460) {
   let out = body;
@@ -129,12 +130,11 @@ test("rewritePromptAssembly 支持 boost 与 injectPosition 即时切换并保�
 
   // both + boost=true：首尾同时注入，且顺序为 head -> ... -> tail -> boost -> anchor
   const bothWithBoost = rewritePromptAssembly(
-    { sections: [{ name: "harness:env", text: "Workspace ready." }] },
+    { sections: [{ name: "harness:env", text: "Workspace ready.", order: 500 }] },
     "OPERATOR_INJECT_BODY",
     {
       boost: true,
       boostText: "NEW BOOST",
-      boostOrder: -50000,
       injectPosition: "both",
       tailOrder: 10150,
       anchorText: "ANCHOR_END",
@@ -148,6 +148,15 @@ test("rewritePromptAssembly 支持 boost 与 injectPosition 即时切换并保�
   assert.equal(namesBoth[namesBoth.length - 1], ANCHOR_SECTION);
   assert.ok(namesBoth.indexOf("dsh-purge-tail") < namesBoth.indexOf("dsh-purge-boost"));
   assert.ok(namesBoth.indexOf("dsh-purge-boost") < namesBoth.indexOf(ANCHOR_SECTION));
+
+  const sortedByOrder = [...bothWithBoost.sections].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const sortedNames = sortedByOrder.map((s) => s.name);
+  assert.equal(sortedNames[0], "dsh-purge");
+  assert.ok(sortedNames.indexOf("harness:env") < sortedNames.indexOf("dsh-purge-tail"));
+  assert.ok(sortedNames.indexOf("dsh-purge-tail") < sortedNames.indexOf("dsh-purge-boost"));
+  assert.ok(sortedNames.indexOf("dsh-purge-boost") < sortedNames.indexOf(ANCHOR_SECTION));
+  assert.equal(bothWithBoost.sections.find((s) => s.name === "dsh-purge-boost")?.order, DEFAULT_BOOST_ORDER);
+  assert.equal(bothWithBoost.sections.find((s) => s.name === ANCHOR_SECTION)?.order, ANCHOR_ORDER);
 
   // head + boost=true：剥离预先传入的 dsh-purge-tail，仅保留头部与 boost
   const headOnly = rewritePromptAssembly(

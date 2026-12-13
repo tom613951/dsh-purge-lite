@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { registerPromptSections, TAIL_PROMPT_ORDER } from "../lib/index.js";
-import { BOOST_TEXT } from "../lib/tuning.js";
-import { writeTuning } from "../lib/tuning.js";
+import { BOOST_TEXT, DEFAULT_BOOST_ORDER, writeTuning } from "../lib/tuning.js";
+import { ANCHOR_ORDER } from "../lib/anchor.js";
 
 function createHarness() {
   const sections = [];
@@ -49,6 +49,11 @@ test("默认配置下在头部注册 dsh-purge 并挂载 dsh-purge-boost", () =>
     assert.ok(byName["dsh-purge"], "头部注入段必须存在");
     assert.equal(byName["dsh-purge-tail"], undefined, "默认不应挂载尾部段");
     assert.ok(byName["dsh-purge-boost"], "boost 强化段默认应开启");
+    assert.equal(byName["dsh-purge-boost"].order, DEFAULT_BOOST_ORDER);
+    assert.ok(
+      DEFAULT_BOOST_ORDER > TAIL_PROMPT_ORDER && DEFAULT_BOOST_ORDER < ANCHOR_ORDER && ANCHOR_ORDER < 10200,
+      "boost 应排在 tail 之后、anchor 与 persona-suffix 之前",
+    );
     assert.ok(byName["dsh-purge-boost"].order > byName["dsh-purge"].order, "boost 排序应在头部注入段之后");
     assert.equal(byName["dsh-purge-boost"].text({}), BOOST_TEXT);
   });
