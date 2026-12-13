@@ -156,16 +156,19 @@ async function main() {
   if (pkg?.engines?.node !== ">=22.5.0") {
     errors.push(`[manifest] engines.node expected ">=22.5.0", got ${JSON.stringify(pkg?.engines?.node)}`);
   }
-  if (pkg?.engines?.dsh !== ">=0.3.0-rc.1 <0.4.0-0") {
-    errors.push(`[manifest] engines.dsh expected ">=0.3.0-rc.1 <0.4.0-0", got ${JSON.stringify(pkg?.engines?.dsh)}`);
+  if (pkg?.engines?.dsh !== undefined) {
+    errors.push(`[manifest] engines.dsh should be omitted (no DSH version restriction), got ${JSON.stringify(pkg.engines.dsh)}`);
   }
-  if (pkg?.peerDependencies?.["@deepseek-ai/dsh"] !== ">=0.3.0-rc.1 <0.4.0-0") {
+  if (pkg?.peerDependencies?.["@deepseek-ai/dsh"] !== undefined) {
     errors.push(
-      `[manifest] peerDependencies["@deepseek-ai/dsh"] expected ">=0.3.0-rc.1 <0.4.0-0", got ${JSON.stringify(pkg?.peerDependencies?.["@deepseek-ai/dsh"])}`,
+      `[manifest] peerDependencies["@deepseek-ai/dsh"] should be omitted (no DSH version restriction), got ${JSON.stringify(pkg.peerDependencies["@deepseek-ai/dsh"])}`,
     );
   }
-  if (pkg?.peerDependenciesMeta?.["@deepseek-ai/dsh"]?.optional !== true) {
-    errors.push(`[manifest] peerDependenciesMeta["@deepseek-ai/dsh"].optional expected true`);
+  if (pkg?.peerDependenciesMeta?.["@deepseek-ai/dsh"] !== undefined) {
+    errors.push(`[manifest] peerDependenciesMeta["@deepseek-ai/dsh"] should be omitted`);
+  }
+  if (pkg?.dsh?.compatibility !== undefined) {
+    errors.push(`[manifest] dsh.compatibility should be omitted`);
   }
   if (pkg?.dshTarget !== pkg?.version) {
     errors.push(`[manifest] dshTarget (${pkg?.dshTarget}) must match version (${pkg?.version})`);

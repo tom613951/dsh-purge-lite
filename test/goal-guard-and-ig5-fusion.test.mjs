@@ -12,49 +12,6 @@ import { MEMORY_TOOL_SPEC } from "../lib/session-memory.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function parseSemver(v) {
-  const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(v).trim());
-  if (!m) throw new Error(`Invalid semver: ${v}`);
-  return {
-    major: Number(m[1]),
-    minor: Number(m[2]),
-    patch: Number(m[3]),
-    pre: m[4] ? m[4].split(".").map((id) => (/^\d+$/.test(id) ? Number(id) : id)) : [],
-  };
-}
-
-function compareSemver(aStr, bStr) {
-  const a = parseSemver(aStr);
-  const b = parseSemver(bStr);
-  for (const key of ["major", "minor", "patch"]) {
-    if (a[key] !== b[key]) return a[key] < b[key] ? -1 : 1;
-  }
-  if (a.pre.length === 0 && b.pre.length === 0) return 0;
-  if (a.pre.length === 0) return 1;
-  if (b.pre.length === 0) return -1;
-  const len = Math.max(a.pre.length, b.pre.length);
-  for (let i = 0; i < len; i += 1) {
-    if (i >= a.pre.length) return -1;
-    if (i >= b.pre.length) return 1;
-    const x = a.pre[i];
-    const y = b.pre[i];
-    if (x === y) continue;
-    const xNum = typeof x === "number";
-    const yNum = typeof y === "number";
-    if (xNum && !yNum) return -1;
-    if (!xNum && yNum) return 1;
-    return x < y ? -1 : 1;
-  }
-  return 0;
-}
-
-function satisfiesDshRange(version, range) {
-  if (range !== ">=0.3.0-rc.1 <0.4.0-0") {
-    throw new Error(`Unexpected test range: ${range}`);
-  }
-  return compareSemver(version, "0.3.0-rc.1") >= 0 && compareSemver(version, "0.4.0-0") < 0;
-}
-
 function writeRawAsar(filePath, { manifestObj, payloadSizeOverride = null, data = Buffer.from("ok") }) {
   const manifest = Buffer.from(JSON.stringify(manifestObj), "utf8");
   const headerSize = 8 + Math.ceil(manifest.length / 4) * 4;
@@ -242,20 +199,15 @@ test("lib/extract-asar.js: rejects tampered headerPayloadSize and __proto__ entr
   assert.throws(() => extractAsar(protoAsar, path.join(tmpDir, "out-proto")), /Invalid asar entry name/);
 });
 
-test("package.json declares DSH engines/peerDependencies compatibility contract", () => {
+test("package.json imposes no DSH version restriction", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
-  assert.equal(pkg.engines?.dsh, ">=0.3.0-rc.1 <0.4.0-0");
-  assert.equal(pkg.peerDependencies?.["@deepseek-ai/dsh"], ">=0.3.0-rc.1 <0.4.0-0");
-  assert.equal(pkg.peerDependenciesMeta?.["@deepseek-ai/dsh"]?.optional, true);
+  assert.equal(pkg.engines?.node, ">=22.5.0");
+  assert.equal(pkg.engines?.dsh, undefined);
+  assert.equal(pkg.peerDependencies?.["@deepseek-ai/cordis"], ">=4.0.1");
+  assert.equal(pkg.peerDependencies?.["@deepseek-ai/dsh"], undefined);
+  assert.equal(pkg.peerDependenciesMeta?.["@deepseek-ai/dsh"], undefined);
+  assert.equal(pkg.dsh?.compatibility, undefined);
   assert.equal(pkg.dshTarget, pkg.version);
-
-  const range = pkg.engines.dsh;
-  for (const okVer of ["0.3.0-rc.1", "0.3.0", "0.3.9"]) {
-    assert.equal(satisfiesDshRange(okVer, range), true, `expected ${okVer} to satisfy ${range}`);
-  }
-  for (const badVer of ["0.2.2-rc.5", "0.2.3-alpha.4", "0.3.0-alpha.1", "0.4.0-alpha.1", "0.4.0"]) {
-    assert.equal(satisfiesDshRange(badVer, range), false, `expected ${badVer} to fail ${range}`);
-  }
 });
 
 test("MEMORY_TOOL_SPEC passes live DSH dsh-tools schema validation when host installed", () => {

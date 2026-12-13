@@ -70,28 +70,16 @@
       "tarball": "https://codeload.github.com/tom613951/dsh-purge-lite/tar.gz/refs/heads/master",
       "zip": "https://codeload.github.com/tom613951/dsh-purge-lite/zip/refs/heads/master",
       "git": "https://github.com/tom613951/dsh-purge-lite.git"
-    },
-    "compatibility": {
-      "dsh": {
-        "0.3.0-rc.1": "compatible"
-      }
     }
   },
   "publishConfig": {
     "access": "public"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.0.1",
-    "@deepseek-ai/dsh": ">=0.3.0-rc.1 <0.4.0-0"
-  },
-  "peerDependenciesMeta": {
-    "@deepseek-ai/dsh": {
-      "optional": true
-    }
+    "@deepseek-ai/cordis": ">=4.0.1"
   },
   "engines": {
-    "node": ">=22.5.0",
-    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
+    "node": ">=22.5.0"
   },
   "dshTarget": "0.3.0-rc.1",
   "dshTargets": [
