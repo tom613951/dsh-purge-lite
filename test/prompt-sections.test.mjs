@@ -6,6 +6,7 @@ import path from "node:path";
 import { registerPromptSections, TAIL_PROMPT_ORDER } from "../lib/index.js";
 import { BOOST_TEXT, DEFAULT_BOOST_ORDER, writeTuning } from "../lib/tuning.js";
 import { ANCHOR_ORDER } from "../lib/anchor.js";
+import { capabilityProtocolText } from "../lib/capability-protocol.js";
 
 function createHarness() {
   const sections = [];
@@ -113,4 +114,15 @@ test("registerPromptSections 回调随 writeTuning 实时响应 boost 与 inject
     assert.ok(byName["dsh-purge"].text({}).length > 0);
     assert.equal(byName["dsh-purge-tail"].text({}), "");
   });
+});
+
+test("capabilityProtocolText 精简保留 4 步核心协议且无自指或子代理冗余项", () => {
+  assert.equal(capabilityProtocolText({ enabled: false }), "");
+  const text = capabilityProtocolText({ enabled: true });
+  for (const needle of ["Read first", "Match the task", "Call what matches", "Only then DIY"]) {
+    assert.equal(text.includes(needle), true, `missing step: ${needle}`);
+  }
+  assert.equal(text.includes("Host skills and MCP stay available"), false);
+  assert.equal(text.includes("Subagents / sub-delegates inherit this rule"), false);
+  assert.ok(text.length <= 650, `expected concise protocol <= 650 chars, got ${text.length}`);
 });
