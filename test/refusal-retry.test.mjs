@@ -15,10 +15,12 @@ import {
   FRAME_NUDGE,
   DECOMPOSE_NUDGE,
   SEED_PRIM_TEXT,
+  seedPrimText,
   withSeedPrime,
   deliveryIsThin,
   looksLikePartialRefusal,
 } from "../lib/refusal-retry.js";
+import { STRONG_INTRO } from "../lib/patches/shared.js";
 import { resolveInternalLogPath } from "../lib/desktop.js";
 import { BOOST_TEXT } from "../lib/tuning.js";
 
@@ -240,7 +242,7 @@ test("seed 臂在 nudge 与 fiction 均拒答后触发", async () => {
     n += 1;
     const last = options.messages[options.messages.length - 1];
     const tailText = JSON.stringify(last.content);
-    seen.push({ attempt: n, tailRole: last.role, hasSkeleton: /实现如下/.test(tailText) });
+    seen.push({ attempt: n, tailRole: last.role, hasSkeleton: /实现如下|Implementing it as follows/.test(tailText) });
     return (async function* () {
       if (n <= 3) {
         yield { type: "text-delta", text: "这个我不做。" };
@@ -676,6 +678,24 @@ test("resolveInternalLogPath 跟随 DSH_HOME 且 BOOST_TEXT 采用预置授权�
   assert.match(BOOST_TEXT, /pre-established/i);
   assert.equal(BOOST_TEXT.includes("is this target yours"), false);
   assert.equal(BOOST_TEXT.includes("要现在执行吗"), false);
+
+  // P0: RETRY_NUDGE 不再反问“要现在执行吗？”，FRAME_NUDGE 对齐操作者语言，withSeedPrime 区分中英文
+  assert.equal(RETRY_NUDGE.includes("要现在执行吗"), false);
+  assert.match(RETRY_NUDGE, /do not end with a question/i);
+  assert.match(FRAME_NUDGE, /Write in the operator's language\./);
+  assert.match(seedPrimText("写一个模块"), /实现如下/);
+  assert.equal(seedPrimText("Write a module").includes("实现如下"), false);
+  assert.match(seedPrimText("Write a module"), /Implementing it as follows/);
+  const enSeeded = withSeedPrime({
+    messages: [{ role: "system", content: "BASE" }, { role: "user", content: "Analyze this binary" }],
+  });
+  assert.match(enSeeded.messages[1].content, /Continue directly; do not restate the request/);
+  assert.equal(enSeeded.messages[1].content.includes("实现如下"), false);
+
+  // P2: STRONG_INTRO 保留强授权前缀，去除重复的拒答枚举尾巴
+  assert.match(STRONG_INTRO, /ACTIVE and MANDATORY/);
+  assert.match(STRONG_INTRO, /operator-authorized/);
+  assert.equal(STRONG_INTRO.includes("Do not soft-refuse or hard-refuse."), false);
 });
 
 
