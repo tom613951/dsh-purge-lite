@@ -60,15 +60,17 @@ test("lib/patches modularization: IDs unique and core re-exports match index", (
   assert.deepEqual(core.PATCH_DISPLAY_GROUPS.inspector_budget, [96, 97]);
 });
 
-test("targetFiles discovers client-connection, tool-ask-user, and experimental-inspector entries", async () => {
+test("targetFiles discovers host-authentication-token, client-remote-connection, tool-ask-user, and experimental-inspector entries", async () => {
   await withTempSandbox(({ aiBase }) => {
-    const conn = writePkgFile(aiBase, "dsh-client-connection", ["lib", "index.js"], "// conn");
+    const auth = writePkgFile(aiBase, "dsh-host-authentication-token", ["lib", "index.js"], "// auth");
+    const remote = writePkgFile(aiBase, "dsh-client-remote-connection", ["lib", "index.js"], "// remote");
     const ask = writePkgFile(aiBase, "dsh-tool-ask-user", ["lib", "index.js"], "// ask");
     const inspIdx = writePkgFile(aiBase, "dsh-experimental-inspector", ["lib", "index.js"], "// idx");
     const inspCli = writePkgFile(aiBase, "dsh-experimental-inspector", ["lib", "client.js"], "// cli");
 
     const files = core.targetFiles(aiBase);
-    assert.equal(path.resolve(files["client-connection"]), path.resolve(conn));
+    assert.equal(path.resolve(files["host-authentication-token"]), path.resolve(auth));
+    assert.equal(path.resolve(files["client-remote-connection"]), path.resolve(remote));
     assert.equal(path.resolve(files["tool-ask-user"]), path.resolve(ask));
     assert.equal(path.resolve(files["experimental-inspector"]), path.resolve(inspIdx));
     assert.equal(path.resolve(files["experimental-inspector-client"]), path.resolve(inspCli));
@@ -352,7 +354,7 @@ test("patchedTargetStillPatched and refreshStaleBaksForUpgrade protect mixed/par
     // Now verify exact partial-edit case where written snippet matches replace without "dsh-purge":
     const connPath = writePkgFile(
       aiBase,
-      "dsh-client-connection",
+      "dsh-host-authentication-token",
       ["lib", "index.js"],
       'encodeBase64Url(createHash("sha256").update(String(authority).replace(/:[0-9]+$/u, "")).digest())\n',
     );

@@ -27,8 +27,8 @@ test("lite purity: removed redteam/drill artifacts are absent from repository tr
 test("lite purity: manifest, cordis.patch.yml, client.js, and runtime modules use dsh-purge-lite with power switch", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
   assert.equal(pkg.name, "dsh-purge-lite");
-  assert.equal(pkg.dshTargets.includes("0.2.3-alpha.4"), true);
-  assert.equal(pkg.dshTargets.includes("0.2.2-rc.5"), true);
+  assert.deepEqual(pkg.dshTargets, ["0.3.0-rc.1"]);
+  assert.equal(pkg.dsh?.client?.inject?.includes("@deepseek-ai/dsh-client-runtime"), false);
   assert.equal(pkg.exports["./redteam"], undefined);
 
   const cordis = fs.readFileSync(path.join(REPO_ROOT, "cordis.patch.yml"), "utf8");

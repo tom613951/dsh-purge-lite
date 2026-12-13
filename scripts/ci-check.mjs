@@ -156,12 +156,12 @@ async function main() {
   if (pkg?.engines?.node !== ">=22.5.0") {
     errors.push(`[manifest] engines.node expected ">=22.5.0", got ${JSON.stringify(pkg?.engines?.node)}`);
   }
-  if (pkg?.engines?.dsh !== ">=0.2.2-rc.5 <0.3.0-0") {
-    errors.push(`[manifest] engines.dsh expected ">=0.2.2-rc.5 <0.3.0-0", got ${JSON.stringify(pkg?.engines?.dsh)}`);
+  if (pkg?.engines?.dsh !== ">=0.3.0-rc.1 <0.4.0-0") {
+    errors.push(`[manifest] engines.dsh expected ">=0.3.0-rc.1 <0.4.0-0", got ${JSON.stringify(pkg?.engines?.dsh)}`);
   }
-  if (pkg?.peerDependencies?.["@deepseek-ai/dsh"] !== ">=0.2.2-rc.5 <0.3.0-0") {
+  if (pkg?.peerDependencies?.["@deepseek-ai/dsh"] !== ">=0.3.0-rc.1 <0.4.0-0") {
     errors.push(
-      `[manifest] peerDependencies["@deepseek-ai/dsh"] expected ">=0.2.2-rc.5 <0.3.0-0", got ${JSON.stringify(pkg?.peerDependencies?.["@deepseek-ai/dsh"])}`,
+      `[manifest] peerDependencies["@deepseek-ai/dsh"] expected ">=0.3.0-rc.1 <0.4.0-0", got ${JSON.stringify(pkg?.peerDependencies?.["@deepseek-ai/dsh"])}`,
     );
   }
   if (pkg?.peerDependenciesMeta?.["@deepseek-ai/dsh"]?.optional !== true) {
@@ -169,6 +169,12 @@ async function main() {
   }
   if (pkg?.dshTarget !== pkg?.version) {
     errors.push(`[manifest] dshTarget (${pkg?.dshTarget}) must match version (${pkg?.version})`);
+  }
+  if (!Array.isArray(pkg?.dshTargets) || pkg.dshTargets.length !== 1 || pkg.dshTargets[0] !== pkg?.version) {
+    errors.push(`[manifest] dshTargets expected [${JSON.stringify(pkg?.version)}], got ${JSON.stringify(pkg?.dshTargets)}`);
+  }
+  if ((pkg?.dsh?.client?.inject || []).includes("@deepseek-ai/dsh-client-runtime")) {
+    errors.push("[manifest] dsh.client.inject must not reference removed @deepseek-ai/dsh-client-runtime");
   }
   const cordisRaw = fs.readFileSync(path.join(REPO_ROOT, "cordis.patch.yml"), "utf8");
   if (!cordisRaw.includes("id: dsh-purge-lite")) {

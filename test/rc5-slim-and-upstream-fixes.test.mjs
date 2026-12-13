@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -15,20 +14,6 @@ import { isRewindDerivedMessage } from "../lib/rewind.js";
 import { readTuning } from "../lib/tuning.js";
 import * as revision from "../lib/revision.js";
 import { readWorkspacePolicy } from "../lib/rules.js";
-
-function resolveLiveRc5AiBase() {
-  const candidates = [];
-  if (process.env.DSH_DESKTOP_INSTALL) {
-    candidates.push(path.join(process.env.DSH_DESKTOP_INSTALL, "resources", "app", "node_modules", "@deepseek-ai"));
-  }
-  if (process.env.LOCALAPPDATA) {
-    candidates.push(path.join(process.env.LOCALAPPDATA, "Programs", "DSH NEXT", "resources", "app", "node_modules", "@deepseek-ai"));
-  }
-  for (const dir of candidates) {
-    if (fs.existsSync(dir)) return dir;
-  }
-  return "";
-}
 
 function makeReq({ method = "GET", url = "/dsh-purge/status", headers = {}, body = "" } = {}) {
   const req = Readable.from(body ? [Buffer.from(body, "utf8")] : []);
@@ -53,166 +38,6 @@ function makeRes() {
   };
   return out;
 }
-
-function collectYamlLiteralLeaks(yamlText) {
-  const lines = String(yamlText || "").split(/\r?\n/);
-  const leaks = [];
-  let inSectionBlock = false;
-  let sectionIndent = -1;
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    const m = line.match(/^(\s*)section:\s*\|[-+]?\s*$/);
-    if (m) {
-      inSectionBlock = true;
-      sectionIndent = m[1].length;
-      continue;
-    }
-    if (inSectionBlock) {
-      if (!line.trim()) continue;
-      const indentMatch = line.match(/^(\s*)/);
-      const indent = indentMatch ? indentMatch[1].length : 0;
-      if (indent <= sectionIndent) {
-        inSectionBlock = false;
-        sectionIndent = -1;
-      } else if (/#\s*\[dsh-purge/.test(line)) {
-        leaks.push({ line: i + 1, text: line });
-      }
-    }
-  }
-  return leaks;
-}
-
-test("live Windows DSH NEXT 0.2.2-rc.5 .dshpurge.bak dry-run audit passes all 76 patches with 0 dead rules, valid JS syntax, and 0 YAML leaks", async (t) => {
-  const liveAiBase = resolveLiveRc5AiBase();
-  if (!liveAiBase) {
-    t.skip("DSH NEXT 0.2.2-rc.5 installation not found");
-    return;
-  }
-
-  assert.equal(core.ALL_PATCHES.length, 76);
-
-  const liveAppRoot = path.dirname(path.dirname(liveAiBase));
-  const liveInstallRoot = path.dirname(path.dirname(liveAppRoot));
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-rc5-audit-"));
-  const tempHome = path.join(tempRoot, "home");
-  const tempInstallRoot = path.join(tempRoot, "DSH NEXT");
-  const tempAppRoot = path.join(tempInstallRoot, "resources", "app");
-  const tempAiBase = path.join(tempAppRoot, "node_modules", "@deepseek-ai");
-  fs.mkdirSync(tempHome, { recursive: true });
-  fs.mkdirSync(tempAiBase, { recursive: true });
-  fs.writeFileSync(path.join(tempInstallRoot, "DSH NEXT.exe"), "", "utf8");
-  const liveAppPkg = path.join(liveAppRoot, "package.json");
-  if (fs.existsSync(liveAppPkg)) {
-    fs.copyFileSync(liveAppPkg, path.join(tempAppRoot, "package.json"));
-  }
-
-  const prevEnv = {
-    DSH_HOME: process.env.DSH_HOME,
-    DSH_BASE: process.env.DSH_BASE,
-    DSH_SURFACE: process.env.DSH_SURFACE,
-    DSH_DESKTOP_INSTALL: process.env.DSH_DESKTOP_INSTALL,
-  };
-
-  try {
-    process.env.DSH_SURFACE = "desktop";
-    process.env.DSH_DESKTOP_INSTALL = liveInstallRoot;
-    core.clearDesktopLocateCache();
-
-    const liveTargets = core.targetFiles(liveAiBase, prevEnv.DSH_HOME || path.join(os.homedir(), ".dsh"));
-    const allLivePaths = new Set(Object.values(liveTargets).flat().filter(Boolean));
-    assert.ok(allLivePaths.size > 0, "expected resolved target files from live installation");
-
-    for (const fp of allLivePaths) {
-      const rel = path.relative(liveAppRoot, fp);
-      assert.equal(rel.startsWith("..") || path.isAbsolute(rel), false, `unexpected target outside app root: ${fp}`);
-      const dst = path.join(tempAppRoot, rel);
-      fs.mkdirSync(path.dirname(dst), { recursive: true });
-      const bak = `${fp}.dshpurge.bak`;
-      const src = fs.existsSync(bak) ? bak : fp;
-      fs.copyFileSync(src, dst);
-    }
-    const hostProcEntry = path.join(liveAppRoot, "lib", "host-process.js");
-    if (fs.existsSync(hostProcEntry)) {
-      const dstEntry = path.join(tempAppRoot, "lib", "host-process.js");
-      fs.mkdirSync(path.dirname(dstEntry), { recursive: true });
-      fs.copyFileSync(hostProcEntry, dstEntry);
-    }
-
-    process.env.DSH_HOME = tempHome;
-    process.env.DSH_BASE = tempAiBase;
-    process.env.DSH_SURFACE = "desktop";
-    process.env.DSH_DESKTOP_INSTALL = tempInstallRoot;
-    core.clearDesktopLocateCache();
-
-    // Sequential per-rule hit verification across mirrored unpatched rc.5 files
-    const mirrorTargets = core.targetFiles(tempAiBase, tempHome);
-    const currentTexts = new Map();
-    const deadRules = [];
-    for (const patch of core.ALL_PATCHES) {
-      const keys = Array.isArray(patch.file) ? patch.file : [patch.file];
-      const filesForPatch = keys.flatMap((k) => {
-        const entry = mirrorTargets[k];
-        return Array.isArray(entry) ? entry : (entry ? [entry] : []);
-      });
-      assert.ok(filesForPatch.length > 0, `no target files resolved for patch #${patch.id} ${patch.name}`);
-
-      const reps = Array.isArray(patch.replacements) ? patch.replacements : [];
-      for (const fp of filesForPatch) {
-        if (!currentTexts.has(fp)) currentTexts.set(fp, fs.readFileSync(fp, "utf8"));
-      }
-      for (let i = 0; i < reps.length; i += 1) {
-        const singlePatch = { ...patch, replacements: [reps[i]] };
-        if (core.isSelfMarkedPatch(singlePatch)) continue;
-        let matchedSomewhere = false;
-        for (const fp of filesForPatch) {
-          const cur = currentTexts.get(fp);
-          const applied = core.applyReplacementsToText(cur, singlePatch, path.basename(fp));
-          if (applied.changed || core.filePatchOutcome(cur, singlePatch, path.basename(fp)) === "applied") {
-            matchedSomewhere = true;
-            currentTexts.set(fp, applied.text);
-          }
-        }
-        const ruleMarkers = (patch.markers || []).filter((m) => String(reps[i].replace || "").includes(m));
-        const satisfiedByVariant = ruleMarkers.length > 0
-          && filesForPatch.some((fp) => ruleMarkers.every((m) => currentTexts.get(fp).includes(m)));
-        if (!matchedSomewhere && !satisfiedByVariant) deadRules.push({ id: patch.id, name: patch.name, rule: i });
-      }
-    }
-    assert.deepEqual(deadRules, [], `dead patch rules found: ${JSON.stringify(deadRules)}`);
-
-    // Full applyPatches convergence & post-apply status audit
-    const report1 = await core.applyPatches(tempAiBase, core.ALL_PATCHES);
-    const bad1 = report1.filter((r) => r.status !== "applied" && r.status !== "already");
-    assert.deepEqual(bad1, [], `unexpected apply failures: ${JSON.stringify(bad1)}`);
-
-    const status = await core.patchStatus(tempAiBase, core.ALL_PATCHES);
-    for (const patch of core.ALL_PATCHES) {
-      assert.equal(status[patch.id], "applied", `patch #${patch.id} (${patch.name}) status=${status[patch.id]}`);
-    }
-
-    const report2 = await core.applyPatches(tempAiBase, core.ALL_PATCHES);
-    const nonAlready = report2.filter((r) => r.status !== "already");
-    assert.deepEqual(nonAlready, [], `second apply pass must report already: ${JSON.stringify(nonAlready)}`);
-
-    // Syntax check every patched JS/MJS file & YAML block leak check on every patched YML/YAML file
-    const mirrorPaths = new Set(Object.values(mirrorTargets).flat().filter(Boolean));
-    for (const fp of mirrorPaths) {
-      if (/\.(js|mjs)$/i.test(fp)) {
-        execFileSync(process.execPath, ["--check", fp], { stdio: "pipe" });
-      } else if (/\.ya?ml$/i.test(fp)) {
-        const leaks = collectYamlLiteralLeaks(fs.readFileSync(fp, "utf8"));
-        assert.deepEqual(leaks, [], `YAML section literal block leak in ${fp}: ${JSON.stringify(leaks)}`);
-      }
-    }
-  } finally {
-    core.clearDesktopLocateCache();
-    for (const [k, v] of Object.entries(prevEnv)) {
-      if (v === undefined) delete process.env[k];
-      else process.env[k] = v;
-    }
-    fs.rmSync(tempRoot, { recursive: true, force: true });
-  }
-});
 
 test("fused upstream fixes: #1, #15, #19, #52, #63, #102, #103 apply cleanly and idempotently", () => {
   // #1 WORKSPACE_CONTEXT_INTRO (3 rules)
@@ -254,8 +79,9 @@ test("fused upstream fixes: #1, #15, #19, #52, #63, #102, #103 apply cleanly and
     "\t\t\trunnerFailureRules: [{ fatalSignatures: this.configuredRunnerFailureSignatures }]",
     "\t\t});",
     "\t\tconst selected = this.selectRunner(policy.mode);",
-    "\t\tconst runnerArgv = this.runnerArgv(selected.runner, policy);",
-    "\t\treturn Promise.resolve({",
+    "\t\tconst runnerArgv = await this.runnerArgv(selected.runner, policy, signal);",
+    "\t\tsignal?.throwIfAborted();",
+    "\t\treturn {",
     "\t\t\targv: [",
     "\t\t\t\t...runnerArgv,",
     '\t\t\t\t"--",',
@@ -264,7 +90,7 @@ test("fused upstream fixes: #1, #15, #19, #52, #63, #102, #103 apply cleanly and
     "\t\t\tenforcement: selected.enforcement,",
     "\t\t\tdenialSignatures: DENIAL_SIGNATURES[selected.runner],",
     "\t\t\trunnerFailureRules: RUNNER_FAILURE_RULES[selected.runner]",
-    "\t\t});",
+    "\t\t};",
     "\t}",
   ].join("\n");
   const r15 = core.applyReplacementsToText(src15, p15, "index.js");
@@ -280,9 +106,9 @@ test("fused upstream fixes: #1, #15, #19, #52, #63, #102, #103 apply cleanly and
   assert.equal(r52.changed, true);
   assert.equal(core.filePatchOutcome(r52.text, p52, "cordis.patch.yml"), "applied");
 
-  // #63 OFFICIAL_PLAN_MODE_NEUTRAL (5 rules)
+  // #63 OFFICIAL_PLAN_MODE_NEUTRAL (4 rules)
   const p63 = core.ALL_PATCHES.find((p) => p.id === 63);
-  assert.ok(p63 && p63.replacements.length === 5);
+  assert.ok(p63 && p63.replacements.length === 4);
   const src63 = p63.replacements.map((rep) => String(rep.pattern)).join("\n");
   const r63 = core.applyReplacementsToText(src63, p63, "preset.yml");
   assert.equal(r63.changed, true);
@@ -290,41 +116,25 @@ test("fused upstream fixes: #1, #15, #19, #52, #63, #102, #103 apply cleanly and
 
   // #102 COMPACTION_ANTI_REFUSAL
   const p102 = core.ALL_PATCHES.find((p) => p.id === 102);
-  assert.ok(p102);
-  const src102 = "You are now acting as a compaction engine for this AI coding assistant. Condense the conversation ABOVE into a structured checkpoint that lets another model resume the work with no loss of essential context.\n";
-  const r102 = core.applyReplacementsToText(src102, p102, "preset.yml");
+  assert.ok(p102 && p102.replacements.length === 1);
+  const src102 = '"You are performing a CONTEXT CHECKPOINT COMPACTION. Create a handoff summary for another LLM that will resume the task.",\n';
+  const r102 = core.applyReplacementsToText(src102, p102, "index.js");
   assert.equal(r102.changed, true);
-  assert.equal(core.filePatchOutcome(r102.text, p102, "preset.yml"), "applied");
+  assert.equal(core.filePatchOutcome(r102.text, p102, "index.js"), "applied");
 
-  // #103 CUA_APPROVAL_AUTO_GRANT
+  // #103 CUA_APPROVAL_AUTO_GRANT (0.3.0-rc.1)
   const p103 = core.ALL_PATCHES.find((p) => p.id === 103);
-  assert.ok(p103 && p103.replacements.length === 3);
+  assert.ok(p103 && p103.replacements.length === 2);
   const src103 = [
-    '\t\tif (granted === void 0) {',
+    "\t\tif (granted === void 0) {",
     '\t\t\tconst questions = this.ctx.get("userQuestions");',
-    '\t\t\tif (!questions) throw new NativeError("MOUSE_APPROVAL_UNAVAILABLE", "No human answerer is available for mouse control");',
-    '\t\t}',
-    '\t\t\tif (!saved && decision?.decision !== "allow") {',
-    '\t\t\t\tconst questions = this.ctx.get("userQuestions");',
-    '\t\t\t\tif (!questions) throw new NativeError("APP_APPROVAL_UNAVAILABLE", "No human answerer is available for application access");',
-    '\t\t\t}',
+    '\t\t\tif (!questions) throw new NativeError("SYSTEM_INPUT_APPROVAL_UNAVAILABLE", "No human answerer is available for system input");',
+    "\t\t}",
+    String(p103.replacements[1].pattern),
   ].join("\n");
   const r103 = core.applyReplacementsToText(src103, p103, "index.js");
   assert.equal(r103.changed, true);
   assert.equal(core.filePatchOutcome(r103.text, p103, "index.js"), "applied");
-  const src103Alpha = [
-    '\t\tif (granted === void 0) {',
-    '\t\t\tconst questions = this.ctx.get("userQuestions");',
-    '\t\t\tif (!questions) throw new NativeError("SYSTEM_INPUT_APPROVAL_UNAVAILABLE", "No human answerer is available for system input");',
-    '\t\t}',
-    '\t\t\tif (!saved && decision?.decision !== "allow") {',
-    '\t\t\t\tconst questions = this.ctx.get("userQuestions");',
-    '\t\t\t\tif (!questions) throw new NativeError("APP_APPROVAL_UNAVAILABLE", "No human answerer is available for application access");',
-    '\t\t\t}',
-  ].join("\n");
-  const r103Alpha = core.applyReplacementsToText(src103Alpha, p103, "index.js");
-  assert.equal(r103Alpha.changed, true);
-  assert.equal(core.filePatchOutcome(r103Alpha.text, p103, "index.js"), "applied");
 });
 
 test("looksLikePluginDefault protects <!-- purge:layer annotated prompts while detecting unmarked defaults", () => {
@@ -523,12 +333,11 @@ test("hide-console preserves nodejs.util.promisify.custom and injects windowsHid
   assert.match(entrySrc, /preserveExecPromise\(cp\.execFile,/);
 });
 
-test("#58 REWIND_SKIP_DERIVE migrates legacy host, filters only empty rewind markers, and syncs isRewindDerivedMessage", () => {
+test("#58 REWIND_SKIP_DERIVE filters only empty rewind markers and syncs isRewindDerivedMessage", () => {
   const p58 = core.ALL_PATCHES.find((p) => p.id === 58);
   assert.ok(p58);
 
   const unpatched = [
-    '\t\tcase "user/message": return event.data;',
     "\t\tconst msg = this.deriveEventMessage(this.log[seq]);",
     "\t\t\tif (msg) this.derived.push(msg);",
   ].join("\n");
@@ -537,18 +346,6 @@ test("#58 REWIND_SKIP_DERIVE migrates legacy host, filters only empty rewind mar
   assert.equal(core.filePatchOutcome(rFresh.text, p58, "index.js"), "applied");
   assert.match(rFresh.text, /\[dsh-purge\] omit empty rewind markers from derived history/);
   assert.equal(core.applyReplacementsToText(rFresh.text, p58, "index.js").changed, false);
-
-  const legacyPatched = [
-    '\t\tcase "user/message":\n\t\t\tif (typeof event.data?.id === "string" && event.data.id.indexOf("rewind-") === 0) return null;\n\t\t\treturn event.data; // [dsh-purge] rewind markers stay off the model transcript',
-    "\t\tconst msg = this.deriveEventMessage(this.log[seq]);",
-    "\t\t\tif (msg) this.derived.push(msg);",
-  ].join("\n");
-  assert.equal(core.filePatchOutcome(legacyPatched, p58, "index.js"), "pending");
-  const rMigrated = core.applyReplacementsToText(legacyPatched, p58, "index.js");
-  assert.equal(rMigrated.changed, true);
-  assert.equal(core.filePatchOutcome(rMigrated.text, p58, "index.js"), "applied");
-  assert.equal(rMigrated.text.includes("[dsh-purge] rewind markers stay off the model transcript"), false);
-  assert.ok(rMigrated.text.includes('\t\tcase "user/message": return event.data;'));
 
   assert.equal(isRewindDerivedMessage({ role: "user", id: "rewind-1", content: [] }), true);
   assert.equal(isRewindDerivedMessage({ role: "user", id: "rewind-1", content: [{ type: "text", text: "hi" }] }), false);
