@@ -170,6 +170,11 @@ async function main() {
   if (pkg?.dsh?.compatibility !== undefined) {
     errors.push(`[manifest] dsh.compatibility should be omitted`);
   }
+  if (pkg?.scripts?.postinstall !== undefined) {
+    errors.push(
+      `[manifest] scripts.postinstall should be omitted (triggers pnpm 11 ERR_PNPM_IGNORED_BUILDS on GitHub installs), got ${JSON.stringify(pkg.scripts.postinstall)}`,
+    );
+  }
   if (pkg?.dshTarget !== pkg?.version) {
     errors.push(`[manifest] dshTarget (${pkg?.dshTarget}) must match version (${pkg?.version})`);
   }

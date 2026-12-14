@@ -207,6 +207,7 @@ test("package.json imposes no DSH version restriction", () => {
   assert.equal(pkg.peerDependencies?.["@deepseek-ai/dsh"], undefined);
   assert.equal(pkg.peerDependenciesMeta?.["@deepseek-ai/dsh"], undefined);
   assert.equal(pkg.dsh?.compatibility, undefined);
+  assert.equal(pkg.scripts?.postinstall, undefined);
   assert.equal(pkg.dshTarget, pkg.version);
 });
 

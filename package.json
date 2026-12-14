@@ -28,7 +28,6 @@
   ],
   "scripts": {
     "embed-prompt": "node scripts/embed-default-prompt.mjs",
-    "postinstall": "node scripts/ensure-profile-bundle.mjs",
     "test": "node --test",
     "ci": "node scripts/ci-check.mjs && npm test"
   },
