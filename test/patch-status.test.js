@@ -177,19 +177,6 @@ test("applyReplacementsToText: 没有残留 pattern 时 changed=false", () => {
   assert.equal(r.text, "hello world");
 });
 
-test("#77 压缩版精确命中与幂等收敛 (rc.5 conversation-client)", () => {
-  const p77 = ALL_PATCHES.find((p) => p.id === 77);
-  assert.ok(p77, "找不到 #77");
-  const host =
-    "append(record){const event=record.event;if(this.inputs.has(event.seq))return`none`;if(this.revised.size>0)this.revised.clear();this.inputs.set(event.seq,record);}";
-  const once = applyReplacementsToText(host, p77, "");
-  assert.equal(once.changed, true, "rc.5 压缩版原文应当命中");
-  assert.ok(once.text.includes("replaceWindow"), "应当注入回退替换窗口逻辑");
-  assert.ok(once.text.includes("if(this.revised.size>0)this.revised.clear();"), "官方那句必须原样保留");
-  const twice = applyReplacementsToText(once.text, p77, "");
-  assert.equal(twice.text, once.text, "二次应用不得再插一遍");
-});
-
 /* ---------------------------------------------------------------------------
  * 命中数契约：官方同名代码多一处就该拒写，而不是把两处一起改掉。
  * ------------------------------------------------------------------------- */

@@ -48,7 +48,8 @@ test("默认配置下在头部注册 dsh-purge 并挂载 dsh-purge-boost", () =>
     registerPromptSections(h.ctx, h.config);
     const byName = Object.fromEntries(h.sections.map((s) => [s.name, s]));
     assert.ok(byName["dsh-purge"], "头部注入段必须存在");
-    assert.equal(byName["dsh-purge-tail"], undefined, "默认不应挂载尾部段");
+    assert.equal(byName["dsh-purge-tail"].order, TAIL_PROMPT_ORDER);
+    assert.equal(byName["dsh-purge-tail"].text({}), "", "默认 head 模式下尾部段返回空");
     assert.ok(byName["dsh-purge-boost"], "boost 强化段默认应开启");
     assert.equal(byName["dsh-purge-boost"].order, DEFAULT_BOOST_ORDER);
     assert.ok(
@@ -84,13 +85,29 @@ test("injectPosition=both 时首尾均挂载注入段", () => {
   });
 });
 
-test("boost=false 时不注册 dsh-purge-boost", () => {
+test("boost=false 时仍注册 dsh-purge-boost 但返回空字符串", () => {
   withTempHome((home) => {
     writeTuning({ boost: false }, home);
     const h = createHarness();
     registerPromptSections(h.ctx, h.config);
     const byName = Object.fromEntries(h.sections.map((s) => [s.name, s]));
-    assert.equal(byName["dsh-purge-boost"], undefined, "关闭 boost 后不应挂载");
+    assert.ok(byName["dsh-purge-boost"], "关闭 boost 后仍注册以便运行期热切");
+    assert.equal(byName["dsh-purge-boost"].text({}), "", "关闭 boost 后返回空字符串");
+  });
+});
+
+test("默认配置下关闭再热开 boost 与 tail 无需重启即可生效", () => {
+  withTempHome((home) => {
+    writeTuning({ boost: false, injectPosition: "head" }, home);
+    const h = createHarness();
+    registerPromptSections(h.ctx, h.config);
+    const byName = Object.fromEntries(h.sections.map((s) => [s.name, s]));
+    assert.equal(byName["dsh-purge-boost"].text({}), "");
+    assert.equal(byName["dsh-purge-tail"].text({}), "");
+
+    writeTuning({ boost: true, injectPosition: "tail" }, home);
+    assert.equal(byName["dsh-purge-boost"].text({}), BOOST_TEXT);
+    assert.ok(byName["dsh-purge-tail"].text({}).length > 0);
   });
 });
 

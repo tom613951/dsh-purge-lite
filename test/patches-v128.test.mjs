@@ -38,7 +38,7 @@ function writePkgFile(aiBase, pkgDir, relParts, content) {
 test("lib/patches modularization: IDs unique and core re-exports match index", () => {
   const ids = core.ALL_PATCHES.map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length, "patch IDs must be unique");
-  assert.deepEqual(core.STABILITY_PATCHES.map((p) => p.id), [94, 95, 96, 97, 98, 99]);
+  assert.deepEqual(core.STABILITY_PATCHES.map((p) => p.id), [94, 95, 96, 97, 98]);
 
   for (const sym of [
     "PATCHES",
@@ -56,7 +56,7 @@ test("lib/patches modularization: IDs unique and core re-exports match index", (
     assert.equal(core[sym], patchIndex[sym], `lib/core.js export ${sym} must match lib/patches/index.js`);
   }
 
-  assert.deepEqual(core.PATCH_DISPLAY_GROUPS.followup, [85, 86, 99]);
+  assert.equal(core.PATCH_DISPLAY_GROUPS.followup, undefined);
   assert.deepEqual(core.PATCH_DISPLAY_GROUPS.inspector_budget, [96, 97]);
 });
 
@@ -249,47 +249,6 @@ test("#98 ASK_USER_WAIT_CAPPED caps -1 to 300s cleanly and is idempotent", () =>
   assert.equal(core.filePatchOutcome(applied.text, p98, "index.js"), "applied");
 });
 
-test("#99 STEER_WAKE_LATCH latches running wakes and skips disposed aborts", () => {
-  const p99 = core.ALL_PATCHES.find((p) => p.id === 99);
-  assert.ok(p99);
-  const src = [
-    "class Driver {",
-    "\twakeDriver(wakeAfterAbort = false) {",
-    "\t\tif (this.phase.kind !== \"idle\") {",
-    "\t\t\tif (abortedCancelCause(this.phase.abort.signal)?.kind !== \"disposed\" && (this.phase.kind === \"maintenance\" || wakeAfterAbort)) this.phase.wakeRequested = true;",
-    "\t\t\treturn;",
-    "\t\t}",
-    "\t}",
-    "\tcancel(cause, options = {}) {",
-    "\t\tif (!options.keepInbox) {",
-    "\t\t\tthis.inbox.clear();",
-    "\t\t\tif (this.phase.kind !== \"idle\") this.phase.wakeRequested = false;",
-    "\t\t}",
-    "\t\tif (this.phase.kind !== \"idle\") this.phase.abort.abort(cause);",
-    "\t}",
-    "}",
-  ].join("\n");
-
-  const res = core.applyReplacementsToText(src, p99, "index.js");
-  assert.equal(res.changed, true);
-  assert.equal(core.filePatchOutcome(res.text, p99, "index.js"), "applied");
-  const again = core.applyReplacementsToText(res.text, p99, "index.js");
-  assert.equal(again.changed, false);
-
-  const Driver = new Function("abortedCancelCause", `${res.text}\nreturn Driver;`)((sig) => (sig.disposed ? { kind: "disposed" } : sig.aborted ? { kind: "cancelled" } : null));
-  const d = new Driver();
-  d.inbox = { clear() {} };
-  d.phase = { kind: "running", wakeRequested: false, abort: { signal: { aborted: false }, abort() { this.signal.aborted = true; } } };
-  d.wakeDriver(false);
-  assert.equal(d.phase.wakeRequested, true, "running non-aborted wake must latch");
-  d.phase = { kind: "running", wakeRequested: false, abort: { signal: { aborted: true, disposed: true } } };
-  d.wakeDriver(true);
-  assert.equal(d.phase.wakeRequested, false, "disposed abort must never latch wakeRequested");
-  d.phase = { kind: "running", wakeRequested: true, abort: { signal: { aborted: false }, abort() { this.signal.aborted = true; } } };
-  d.cancel("stop", { keepInbox: false });
-  assert.equal(d.phase.wakeRequested, false, "cancel with keepInbox=false clears wakeRequested");
-});
-
 test("#54 DELIVERABLE_DO_NOT silentWhenMissing yields skipped & drifted=0 in patchStatus and applyPatches", async () => {
   await withTempSandbox(async ({ aiBase }) => {
     const p54 = core.ALL_PATCHES.find((p) => p.id === 54);
@@ -392,18 +351,11 @@ test("applyPatches and patchStatus cache reads per invocation while staying cons
       "dsh-agent-loop",
       ["lib", "index.js"],
       [
-        "class Loop {",
-        '\twakeDriver(wakeAfterAbort = false) {',
-        '\t\t\tif (abortedCancelCause(this.phase.abort.signal)?.kind !== "disposed" && (this.phase.kind === "maintenance" || wakeAfterAbort)) this.phase.wakeRequested = true;',
-        "\t}",
-        '\tcancel(cause, options = {}) {',
-        '\t\tif (!options.keepInbox) {',
-        '\t\t\tthis.inbox.clear();',
-        '\t\t\tif (this.phase.kind !== "idle") this.phase.wakeRequested = false;',
-        "\t\t}",
-        '\t\tif (this.phase.kind !== "idle") this.phase.abort.abort(cause);',
-        "\t}",
-        "}",
+        '\t\t\tfor (const { message, intent } of assembly.systemUpdates(!firstAttempt)) this.session.append("system/message", {',
+        "\t\t\t\tturn,",
+        "\t\t\t\tstep,",
+        "\t\t\t\tmessage",
+        "\t\t\t}, intent);",
       ].join("\n"),
     );
 
@@ -424,18 +376,18 @@ test("applyPatches and patchStatus cache reads per invocation while staying cons
     try {
       const statusBefore = await core.patchStatus(aiBase, patchesOnAgentLoop);
       assert.equal(utf8Reads, 1, "patchStatus should read shared agent-loop file only once");
-      assert.equal(statusBefore[99], "pending");
+      assert.equal(statusBefore[87], "pending");
 
       utf8Reads = 0;
       const report = await core.applyPatches(aiBase, patchesOnAgentLoop);
       assert.equal(utf8Reads, 1, "applyPatches should read shared agent-loop file only once");
-      const r99 = report.find((r) => r.patch_id === 99);
-      assert.equal(r99?.status, "applied");
+      const r87 = report.find((r) => r.patch_id === 87);
+      assert.equal(r87?.status, "applied");
 
       utf8Reads = 0;
       const statusAfter = await core.patchStatus(aiBase, patchesOnAgentLoop);
       assert.equal(utf8Reads, 1, "post-apply patchStatus should also read shared file once");
-      assert.equal(statusAfter[99], "applied");
+      assert.equal(statusAfter[87], "applied");
     } finally {
       hostFs.promises.readFile = origReadFile;
     }

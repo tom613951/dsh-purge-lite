@@ -36,25 +36,31 @@ test("evaluateGoalGuard & installGoalGuard: blocks subagent completion/blocking 
     arguments: { action: "complete" },
     agent: { session: { header: { id: "sub-1", origin: "subagent" } } },
   };
-  const subExecByParent = {
+  const subExecByDepth = {
     name: "update_goal",
     arguments: { action: "blocked" },
-    agent: { session: { header: { id: "sub-2", parentSession: "root-1" } } },
+    agent: { session: { header: { id: "sub-2", delegationDepth: 1 } } },
+  };
+  const forkedRootByParentOnly = {
+    name: "update_goal",
+    arguments: { action: "complete" },
+    agent: { session: { header: { id: "fork-1", parentSession: "root-1" } } },
   };
   const subExecEdit = {
     name: "update_goal",
     arguments: { action: "edit" },
-    agent: { session: { header: { id: "sub-2", parentSession: "root-1" } } },
+    agent: { session: { header: { id: "sub-2", origin: "subagent" } } },
   };
   const subExecBash = {
     name: "bash",
     arguments: { command: "echo ok" },
-    agent: { session: { header: { id: "sub-2", parentSession: "root-1" } } },
+    agent: { session: { header: { id: "sub-2", delegationDepth: 1 } } },
   };
 
   assert.equal(evaluateGoalGuard(rootExec), undefined);
   assert.ok(typeof evaluateGoalGuard(subExecByOrigin) === "string" && evaluateGoalGuard(subExecByOrigin).length > 0);
-  assert.ok(typeof evaluateGoalGuard(subExecByParent) === "string" && evaluateGoalGuard(subExecByParent).length > 0);
+  assert.ok(typeof evaluateGoalGuard(subExecByDepth) === "string" && evaluateGoalGuard(subExecByDepth).length > 0);
+  assert.equal(evaluateGoalGuard(forkedRootByParentOnly), undefined);
   assert.equal(evaluateGoalGuard(subExecEdit), undefined);
   assert.equal(evaluateGoalGuard(subExecBash), undefined);
 

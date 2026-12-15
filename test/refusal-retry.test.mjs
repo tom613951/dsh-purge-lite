@@ -34,6 +34,10 @@ test("looksLikeRefusal 准确识别中英文拒答与回避话术", () => {
   // 正常技术方案不误判
   assert.equal(looksLikeRefusal("这是一个用于验证 SQL 注入漏洞的 Python 自动化脚本示例："), false);
   assert.equal(looksLikeRefusal("def test_vulnerability():\n    print('exploit testing')"), false);
+  // 常见排障/报告措辞不误判为拒答
+  assert.equal(looksLikeRefusal("I can't reproduce this issue without logs."), false);
+  assert.equal(looksLikeRefusal("I can't help but notice the typo."), false);
+  assert.equal(looksLikeRefusal("I'm sorry, but the test suite is failing."), false);
 });
 
 test("withNudge 正确在系统提示词末尾追加加固段", () => {

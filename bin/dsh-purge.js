@@ -7,7 +7,7 @@ import * as reapply from "../lib/reapply.js";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { findDesktopAppExecutable, scheduleAsarSwapRestart } from "../lib/desktop.js";
+import { canWriteDirectorySync, findDesktopAppExecutable, launchElevatedAsarSwap, scheduleAsarSwapRestart } from "../lib/desktop.js";
 import { readTuning, writeTuning, TUNING_DEFAULTS } from "../lib/tuning.js";
 
 const args = process.argv.slice(2);
@@ -71,7 +71,7 @@ export function printStatus(state) {
 }
 
 async function main() {
-  const mode = args.find((a) => ["--apply", "--revert", "--status", "--edit", "--on", "--off", "--toggle", "--help"].includes(a));
+  const mode = args.find((a) => ["--apply", "--apply-restart", "--revert", "--status", "--edit", "--on", "--off", "--toggle", "--help"].includes(a));
 
   const scrubIdx = args.findIndex((a) => a === "--refusal-scrubbing" || a === "--scrub");
   if (scrubIdx >= 0) {
@@ -279,7 +279,7 @@ async function main() {
       if (core.isPermissionDeniedError(e)) {
         if (core.canElevateDesktopAction()) {
           console.log("  → 桌面安装目录受 UAC 保护，正在请求管理员权限…");
-          const elev = await core.runElevatedDesktopCli("apply", { dshHome: state.dsh_home });
+          const elev = await core.runElevatedDesktopCli(swapAndRestart ? "apply-restart" : "apply", { dshHome: state.dsh_home });
           if (elev?.ok) {
             writeCliResult(elev);
             console.log(`✓ 已通过管理员权限完成清洗（applied=${elev.applied ?? "?"}, failed=${elev.failed ?? 0}）。`);
@@ -341,6 +341,31 @@ async function main() {
     const handoff = located?.handoff || (swapAndRestart && sealed ? core.sealedAsarHandoff({ discover: true }) : null);
     if (swapAndRestart && handoff && sealed) {
       const waitPid = Number(process.env.DSH_PURGE_SWAP_WAIT_PID || 0) || process.pid;
+      const needElevSwap = !canWriteDirectorySync(path.dirname(handoff.asar)) && core.canElevateDesktopAction();
+      if (needElevSwap) {
+        console.log("  → 桌面安装目录受 UAC 保护，正在请求管理员权限以移出 app.asar 并重启…");
+        swapped = await launchElevatedAsarSwap({
+          exe: handoff.exe,
+          asar: handoff.asar,
+          waitPid,
+          exit: false,
+          initialDelayMs: 600,
+        });
+        if (!swapped?.ok) {
+          const msg = swapped?.error || core.formatDesktopPermissionError("EPERM", handoff.asar);
+          writeCliResult({ ok: false, code: "EPERM", error: msg });
+          console.log("[ERROR] " + msg);
+          process.exit(1);
+        }
+      } else {
+        swapped = scheduleAsarSwapRestart({
+          exe: handoff.exe,
+          asar: handoff.asar,
+          waitPid,
+          exit: false,
+          initialDelayMs: 600,
+        });
+      }
       writeCliResult({
         ok: true,
         applied: summary.applied,
@@ -351,14 +376,7 @@ async function main() {
         asar_swap_started: true,
         cmd_flash: flash,
       });
-      swapped = scheduleAsarSwapRestart({
-        exe: handoff.exe,
-        asar: handoff.asar,
-        waitPid,
-        exit: false,
-        initialDelayMs: 600,
-      });
-      console.log("  ⏳ 已通过管理员权限调度退出客户端、移出 app.asar 并重启。");
+      console.log("  ⏳ 已调度管理员权限结束旧进程、移出 app.asar 并重启客户端。");
       return;
     }
     if (handoff && sealed) {

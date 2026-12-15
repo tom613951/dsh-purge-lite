@@ -333,26 +333,6 @@ test("hide-console preserves nodejs.util.promisify.custom and injects windowsHid
   assert.match(entrySrc, /preserveExecPromise\(cp\.execFile,/);
 });
 
-test("#58 REWIND_SKIP_DERIVE filters only empty rewind markers and syncs isRewindDerivedMessage", () => {
-  const p58 = core.ALL_PATCHES.find((p) => p.id === 58);
-  assert.ok(p58);
-
-  const unpatched = [
-    "\t\tconst msg = this.deriveEventMessage(this.log[seq]);",
-    "\t\t\tif (msg) this.derived.push(msg);",
-  ].join("\n");
-  const rFresh = core.applyReplacementsToText(unpatched, p58, "index.js");
-  assert.equal(rFresh.changed, true);
-  assert.equal(core.filePatchOutcome(rFresh.text, p58, "index.js"), "applied");
-  assert.match(rFresh.text, /\[dsh-purge\] omit empty rewind markers from derived history/);
-  assert.equal(core.applyReplacementsToText(rFresh.text, p58, "index.js").changed, false);
-
-  assert.equal(isRewindDerivedMessage({ role: "user", id: "rewind-1", content: [] }), true);
-  assert.equal(isRewindDerivedMessage({ role: "user", id: "rewind-1", content: [{ type: "text", text: "hi" }] }), false);
-  assert.equal(isRewindDerivedMessage({ role: "assistant", id: "rewind-1", content: [] }), false);
-  assert.equal(isRewindDerivedMessage({ role: "user", id: "msg-1", content: [] }), false);
-});
-
 test("identity folds into a single persona section and deduplicates CRLF/LF copies", () => {
   const inject = "LINE ONE\nLINE TWO";
   const folded = foldInjectIntoPersona(

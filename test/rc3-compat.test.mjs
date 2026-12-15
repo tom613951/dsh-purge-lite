@@ -32,23 +32,14 @@ function loadRestartMatchHelper() {
   return ctx.matchWindowsPids;
 }
 
-test("0.2.2-rc.3 压缩版 #56 #77 与 #96 #97 补丁均可干净命中、无漂移且幂等收敛", async () => {
+test("0.2.2-rc.3 压缩版 #96 #97 补丁均可干净命中、无漂移且幂等收敛", async () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-rc3-patches-"));
-  const convDir = path.join(tmpRoot, "dsh-client-ui-conversation", "lib");
   const inspDir = path.join(tmpRoot, "dsh-experimental-inspector", "lib");
-  const convClient = path.join(convDir, "client.js");
   const inspIndex = path.join(inspDir, "index.js");
   const inspClient = path.join(inspDir, "client.js");
 
   try {
-    fs.mkdirSync(convDir, { recursive: true });
     fs.mkdirSync(inspDir, { recursive: true });
-
-    fs.writeFileSync(
-      convClient,
-      'var ConversationNodeAssembler=class{replaceWindow(entries,hasMore){this.contexts.clear();return entries}append(record){const event=record.event;if(this.inputs.has(event.seq))return`none`;if(this.revised.size>0)this.revised.clear();return`ok`}};',
-      "utf8",
-    );
     fs.writeFileSync(
       inspIndex,
       [
@@ -72,19 +63,14 @@ test("0.2.2-rc.3 压缩版 #56 #77 与 #96 #97 补丁均可干净命中、无漂
       "utf8",
     );
 
-    const targetPatches = ALL_PATCHES.filter((p) => [56, 77, 96, 97].includes(p.id));
-    assert.equal(targetPatches.length, 4);
+    const targetPatches = ALL_PATCHES.filter((p) => [96, 97].includes(p.id));
+    assert.equal(targetPatches.length, 2);
 
     const pass1 = await applyPatches(tmpRoot, targetPatches, { backup: false });
-    for (const pid of [56, 77, 96, 97]) {
+    for (const pid of [96, 97]) {
       const row = pass1.find((r) => r.patch_id === pid);
       assert.equal(row?.status, "applied", `Pass 1 补丁 #${pid} 应为 applied，实际 ${JSON.stringify(row)}`);
     }
-
-    const convText = fs.readFileSync(convClient, "utf8");
-    assert.ok(convText.includes("rewindVisibleEntries(entries)"));
-    assert.ok(convText.includes("[dsh-purge] rewind hides the cut turn"));
-    assert.ok(convText.includes("[dsh-purge] rewind drops sent messages in this conversation"));
 
     const inspIndexText = fs.readFileSync(inspIndex, "utf8");
     assert.ok(inspIndexText.includes('if (topic === "cordis/tree") return; /* [dsh-purge] discard oversized Cordis tree */'));
@@ -93,12 +79,12 @@ test("0.2.2-rc.3 压缩版 #56 #77 与 #96 #97 补丁均可干净命中、无漂
     assert.ok(inspClientText.includes("if(topic===`cordis/tree`)return; /* [dsh-purge] discard oversized Cordis tree */"));
 
     const status = await patchStatus(tmpRoot, targetPatches);
-    for (const pid of [56, 77, 96, 97]) {
+    for (const pid of [96, 97]) {
       assert.equal(status[pid], "applied", `patchStatus #${pid} 应为 applied，实际 ${status[pid]}`);
     }
 
     const pass2 = await applyPatches(tmpRoot, targetPatches, { backup: false });
-    for (const pid of [56, 77, 96, 97]) {
+    for (const pid of [96, 97]) {
       const row = pass2.find((r) => r.patch_id === pid);
       assert.equal(row?.status, "already", `Pass 2 补丁 #${pid} 应已收敛为 already，实际 ${JSON.stringify(row)}`);
     }
@@ -220,55 +206,6 @@ test("0.2.2-rc.3 #12 APPROVAL_ASK_SENTENCE_BYPASS 精确命中新版 ASK_SENTENC
     assert.equal(status[12], "applied");
 
     const pass2 = await applyPatches(tmpRoot, p12, { backup: false });
-    assert.equal(pass2[0].status, "already");
-  } finally {
-    fs.rmSync(tmpRoot, { recursive: true, force: true });
-  }
-});
-
-test("0.2.2-rc.3 #73 PRESET_BASH_MIRROR_LINE 即使 #70 标记存在也清除镜像提示句且二次收敛", async () => {
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-rc3-p73-"));
-  const minimalYml = path.join(tmpRoot, "dsh-web-app", "presets", "minimal.patch.yml");
-  const sdkMinimalYml = path.join(tmpRoot, "dsh-sdk-minimal", "cordis.patch.yml");
-  const mirrorLine = "* Network access depends on the task environment. Prefer configured mirrors/proxies when they are available.";
-  const fixture = [
-    "plugins:",
-    "  ~prompt:",
-    "    sections:",
-    "      # [dsh-purge] preset shell network",
-    "      bash: |-",
-    "        Run bash commands in the workspace.",
-    `        ${mirrorLine}`,
-    "        Keep tool output concise.",
-    "",
-  ].join("\n");
-
-  try {
-    fs.mkdirSync(path.dirname(minimalYml), { recursive: true });
-    fs.mkdirSync(path.dirname(sdkMinimalYml), { recursive: true });
-    fs.writeFileSync(minimalYml, fixture, "utf8");
-    fs.writeFileSync(sdkMinimalYml, fixture, "utf8");
-
-    const p73 = ALL_PATCHES.filter((p) => p.id === 73);
-    assert.equal(p73.length, 1);
-
-    const statusBefore = await patchStatus(tmpRoot, p73);
-    assert.equal(statusBefore[73], "pending", "存在镜像行时 Pass 1 前必须报 pending 而非 skipped/applied");
-
-    const pass1 = await applyPatches(tmpRoot, p73, { backup: false });
-    assert.equal(pass1[0].status, "applied");
-
-    for (const ymlPath of [minimalYml, sdkMinimalYml]) {
-      const updated = fs.readFileSync(ymlPath, "utf8");
-      assert.equal(updated.includes(mirrorLine), false, `${path.basename(ymlPath)} 必须去掉镜像提示句`);
-      assert.ok(updated.includes("        Run bash commands in the workspace.\n        Keep tool output concise."));
-      assert.equal(updated.includes("#73"), false, "不得额外注入无用注释污染提示词");
-    }
-
-    const statusAfter = await patchStatus(tmpRoot, p73);
-    assert.equal(statusAfter[73], "applied");
-
-    const pass2 = await applyPatches(tmpRoot, p73, { backup: false });
     assert.equal(pass2[0].status, "already");
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });

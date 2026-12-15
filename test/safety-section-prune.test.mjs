@@ -246,11 +246,14 @@ test("registerAnchor 子会话抑制 ANCHOR_SECTION 并在 CHILD_ANCHOR_CONTEXT 
   let mode = "compact";
   const { sec, child, dispose } = captureAnchor({ resolveAnchorMode: () => mode });
   assert.ok(sec && child);
-  for (const header of [{ origin: "subagent" }, { delegationDepth: 1 }, { parentSession: "root-session" }]) {
+  for (const header of [{ origin: "subagent" }, { delegationDepth: 1 }]) {
     const context = { agent: { session: { header } } };
     assert.equal(sec.text(context), "", "子会话不应渲染尾部主锚点");
     assert.equal(child.text(context), COMPACT_CHILD_ANCHOR_TEXT, "子会话 compact 应走精简子锚点");
   }
+  const forkedRoot = { agent: { session: { header: { parentSession: "root-session" } } } };
+  assert.equal(sec.text(forkedRoot), COMPACT_ANCHOR_TEXT, "仅带 parentSession 的分支主会话不应被误判为子代理");
+  assert.equal(child.text(forkedRoot), "", "仅带 parentSession 不应注入子锚点");
   mode = "full";
   const subContext = { agent: { session: { header: { origin: "subagent" } } } };
   assert.equal(sec.text(subContext), "");
@@ -327,6 +330,10 @@ test("rewriteLiveAssembly 浅拷贝命中 rewrittenSectionsCache 并保留 tools
     assert.deepEqual(hit.tools, [{ name: "read" }]);
     assert.deepEqual(hit.contexts, []);
 
+    const sortedCopy = { ...first, sections: [...first.sections].reverse(), tools: [{ name: "bash" }] };
+    const sortedHit = rewriteLiveAssembly(LIVE_CFG, sortedCopy, context);
+    assert.equal(sortedHit.sections, sortedCopy.sections, "仅重排元素顺序的 sections 浅拷贝也应命中元素缓存");
+
     const replaced = { ...first, sections: first.sections.map((s) => ({ ...s })), tools: [{ name: "read" }] };
     const miss = rewriteLiveAssembly(LIVE_CFG, replaced, context);
     assert.notEqual(miss.sections, replaced.sections, "sections 数组被替换必须重跑");
@@ -336,12 +343,12 @@ test("rewriteLiveAssembly 浅拷贝命中 rewrittenSectionsCache 并保留 tools
     assert.notEqual(offMiss.sections, copy.sections, "anchorMode=off 必须重跑");
     assert.equal(offMiss.sections.some((s) => s.name === ANCHOR_SECTION), false);
 
-    writeTuning({ anchorMode: "compact" }, home);
-    const compactMiss = rewriteLiveAssembly(LIVE_CFG, copy, context);
-    assert.notEqual(compactMiss.sections, copy.sections, "tuning anchorMode=compact 必须重跑");
+    writeTuning({ anchorMode: "full" }, home);
+    const fullMiss = rewriteLiveAssembly(LIVE_CFG, copy, context);
+    assert.notEqual(fullMiss.sections, copy.sections, "tuning anchorMode=full 必须重跑");
     assert.equal(
-      compactMiss.sections.find((s) => s.name === ANCHOR_SECTION)?.text,
-      COMPACT_ANCHOR_TEXT,
+      fullMiss.sections.find((s) => s.name === ANCHOR_SECTION)?.text,
+      ANCHOR_TEXT,
     );
 
     const otherContext = { agent: { session: { header: { id: "root-cache-2", cwd: home } } } };

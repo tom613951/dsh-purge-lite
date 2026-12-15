@@ -14,6 +14,8 @@ test("sessionAgentPreset 准确从上下文不同路径解析预设名", () => {
   assert.equal(sessionAgentPreset({ preset: "Roleplay" }), "roleplay");
   assert.equal(sessionAgentPreset({ agent: { preset: "Minimal" } }), "minimal");
   assert.equal(sessionAgentPreset({ agent: { session: { header: { preset: "CodeReview" } } } }), "codereview");
+  assert.equal(sessionAgentPreset({ agent: { session: { header: { agentPreset: "CompactAgent" } } } }), "compactagent");
+  assert.equal(sessionAgentPreset({ agentPreset: "DirectAgent" }), "directagent");
   assert.equal(sessionAgentPreset({}), "");
   assert.equal(sessionAgentPreset(null), "");
 });

@@ -15,7 +15,7 @@ test("readTuning 在无文件时返回安全默认值", () => {
     assert.equal(t.refusalDecompose, true);
     assert.equal(t.refusalScrubbing, true);
     assert.equal(t.safetyFilter, true);
-    assert.equal(t.anchorMode, "full");
+    assert.equal(t.anchorMode, "compact");
     assert.deepEqual(TUNING_DEFAULTS.excludePresets, []);
   } finally {
     fs.rmSync(tmpHome, { recursive: true, force: true });
@@ -42,14 +42,14 @@ test("writeTuning 校验 injectPosition 有效枚举并持久化", () => {
 test("writeTuning 校验 safetyFilter 与 anchorMode 并记录审计日志", () => {
   const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-tuning-safety-"));
   try {
-    const updated = writeTuning({ safetyFilter: false, anchorMode: "compact" }, tmpHome);
+    const updated = writeTuning({ safetyFilter: false, anchorMode: "full" }, tmpHome);
     assert.equal(updated.safetyFilter, false);
-    assert.equal(updated.anchorMode, "compact");
+    assert.equal(updated.anchorMode, "full");
 
     // 非法类型/枚举值应回退到先前有效配置
     const afterInvalid = writeTuning({ safetyFilter: "bad", anchorMode: "bogus" }, tmpHome);
     assert.equal(afterInvalid.safetyFilter, false);
-    assert.equal(afterInvalid.anchorMode, "compact");
+    assert.equal(afterInvalid.anchorMode, "full");
 
     const switchedOff = writeTuning({ anchorMode: "off" }, tmpHome);
     assert.equal(switchedOff.anchorMode, "off");
@@ -58,7 +58,7 @@ test("writeTuning 校验 safetyFilter 与 anchorMode 并记录审计日志", () 
     assert.equal(fs.existsSync(auditFile), true);
     const lines = fs.readFileSync(auditFile, "utf8").trim().split(/\r?\n/).map((l) => JSON.parse(l));
     assert.ok(lines.some((e) => e.event === "tuning_setting" && e.key === "safetyFilter" && e.to === false));
-    assert.ok(lines.some((e) => e.event === "tuning_setting" && e.key === "anchorMode" && e.to === "compact"));
+    assert.ok(lines.some((e) => e.event === "tuning_setting" && e.key === "anchorMode" && e.to === "full"));
     assert.ok(lines.some((e) => e.event === "tuning_setting" && e.key === "anchorMode" && e.to === "off"));
   } finally {
     fs.rmSync(tmpHome, { recursive: true, force: true });

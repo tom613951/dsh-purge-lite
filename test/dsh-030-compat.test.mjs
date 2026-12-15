@@ -42,7 +42,12 @@ function resolveLiveDshNextInstall() {
     process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "Programs", "DSH NEXT") : "",
   ].filter(Boolean);
   for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, "resources", "app.asar"))) return dir;
+    if (
+      fs.existsSync(path.join(dir, "resources", "app.asar")) ||
+      fs.existsSync(path.join(dir, "resources", "app.asar.bak"))
+    ) {
+      return dir;
+    }
   }
   return "";
 }
@@ -84,7 +89,7 @@ function extractAsarMatching(asarPath, outDir, predicate) {
   }
 }
 
-test("listLibChunks and targetFiles discover 0.3.0-rc.1 targets and drop removed legacy keys", () => {
+test("listLibChunks and targetFiles discover 0.3.0-rc.2 targets and drop removed legacy keys", () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-030-targets-"));
   const aiBase = path.join(tmpRoot, "node_modules", "@deepseek-ai");
   const chunk = path.join(aiBase, "dsh-tools", "lib", "shared-DQyaYz78.js");
@@ -126,7 +131,7 @@ test("listLibChunks and targetFiles discover 0.3.0-rc.1 targets and drop removed
   }
 });
 
-test("0.3.0-rc.1 updated patches apply cleanly, idempotently, and preserve #87 section attribution", async () => {
+test("0.3.0-rc.2 updated patches apply cleanly, idempotently, and preserve #87 section attribution", async () => {
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-030-patches-"));
   const write = (rel, content) => {
     const fp = path.join(tmpBase, rel);
@@ -254,7 +259,7 @@ test("0.3.0-rc.1 updated patches apply cleanly, idempotently, and preserve #87 s
   }
 });
 
-test("rewritePromptAssembly preserves unique section names for 0.3.0-rc.1 assertDistinctSections", () => {
+test("rewritePromptAssembly preserves unique section names for 0.3.0-rc.2 assertDistinctSections", () => {
   const out = rewritePromptAssembly(
     {
       sections: [
@@ -273,14 +278,16 @@ test("rewritePromptAssembly preserves unique section names for 0.3.0-rc.1 assert
   assert.equal(names.length, new Set(names).size, `duplicate section names detected: ${JSON.stringify(names)}`);
 });
 
-test("live Windows DSH NEXT 0.3.0-rc.1 app.asar dry-run audit passes all 76 patches with 0 dead rules, valid JS syntax, and 0 YAML leaks", async (t) => {
+test("live Windows DSH NEXT 0.3.0-rc.2 app.asar dry-run audit passes all 65 patches with 0 dead rules, valid JS syntax, and 0 YAML leaks", async (t) => {
   const liveInstallRoot = resolveLiveDshNextInstall();
   if (!liveInstallRoot) {
-    t.skip("DSH NEXT installation with app.asar not found");
+    t.skip("DSH NEXT installation with app.asar(.bak) not found");
     return;
   }
 
-  const asarPath = path.join(liveInstallRoot, "resources", "app.asar");
+  const primaryAsar = path.join(liveInstallRoot, "resources", "app.asar");
+  const backupAsar = path.join(liveInstallRoot, "resources", "app.asar.bak");
+  const asarPath = fs.existsSync(primaryAsar) ? primaryAsar : backupAsar;
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-030-audit-"));
   const tempHome = path.join(tempRoot, "home");
   const tempInstallRoot = path.join(tempRoot, "DSH NEXT");
@@ -307,6 +314,26 @@ test("live Windows DSH NEXT 0.3.0-rc.1 app.asar dry-run audit passes all 76 patc
       }
       return false;
     });
+    const unpackedRoot = path.join(liveInstallRoot, "resources", "app.asar.unpacked");
+    const unpackedAiBase = path.join(unpackedRoot, "node_modules", "@deepseek-ai");
+    if (fs.existsSync(unpackedAiBase)) {
+      const copyUnpackedMatches = (dir) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const src = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            copyUnpackedMatches(src);
+          } else if (entry.isFile()) {
+            const rel = path.relative(unpackedRoot, src).replace(/\\/g, "/");
+            if (/\/(package\.json|cordis\.patch\.yml|presets\/[^/]+\.patch\.yml|lib\/[^/]+\.js|lib\/types\/[^/]+\.js)$/.test(rel)) {
+              const dest = path.join(tempAppRoot, rel);
+              fs.mkdirSync(path.dirname(dest), { recursive: true });
+              fs.copyFileSync(src, dest);
+            }
+          }
+        }
+      };
+      copyUnpackedMatches(unpackedAiBase);
+    }
 
     const dshPkgPath = path.join(tempAiBase, "dsh", "package.json");
     if (!fs.existsSync(dshPkgPath)) {
@@ -314,12 +341,12 @@ test("live Windows DSH NEXT 0.3.0-rc.1 app.asar dry-run audit passes all 76 patc
       return;
     }
     const dshPkg = JSON.parse(fs.readFileSync(dshPkgPath, "utf8"));
-    if (dshPkg.version !== "0.3.0-rc.1") {
-      t.skip(`DSH NEXT app.asar version is ${dshPkg.version}, expected 0.3.0-rc.1`);
+    if (dshPkg.version !== "0.3.0-rc.2") {
+      t.skip(`DSH NEXT app.asar version is ${dshPkg.version}, expected 0.3.0-rc.2`);
       return;
     }
 
-    assert.equal(core.ALL_PATCHES.length, 76);
+    assert.equal(core.ALL_PATCHES.length, 65);
 
     process.env.DSH_HOME = tempHome;
     process.env.DSH_BASE = tempAiBase;
@@ -390,11 +417,95 @@ test("live Windows DSH NEXT 0.3.0-rc.1 app.asar dry-run audit passes all 76 patc
     const nonAlready = report2.filter((r) => r.status !== "already");
     assert.deepEqual(nonAlready, [], `second apply pass must report already: ${JSON.stringify(nonAlready)}`);
 
-    // Syntax check every patched JS/MJS file & YAML block leak check on every patched YML/YAML file
+    // Syntax check every patched JS/MJS file, string-literal comment leak check, & YAML block leak check
+    const findCommentInStringLiteral = (src) => {
+      let state = "code";
+      let strStart = 0;
+      let regexCharClass = false;
+      const tmplStack = [];
+      let prevNonWs = "";
+      for (let i = 0; i < src.length; i += 1) {
+        const ch = src[i];
+        const next = src[i + 1] || "";
+        if (state === "lineComment") {
+          if (ch === "\n") state = "code";
+          continue;
+        }
+        if (state === "blockComment") {
+          if (ch === "*" && next === "/") { state = "code"; i += 1; }
+          continue;
+        }
+        if (state === "regex") {
+          if (ch === "\\") { i += 1; continue; }
+          if (ch === "[") regexCharClass = true;
+          else if (ch === "]") regexCharClass = false;
+          else if (ch === "/" && !regexCharClass) { state = "code"; prevNonWs = "/"; }
+          else if (ch === "\n") state = "code";
+          continue;
+        }
+        if (state === "'" || state === '"') {
+          if (ch === "\\") { i += 1; continue; }
+          if (ch === state || ch === "\n") {
+            const slice = src.slice(strStart, i + 1);
+            if (/\/\/\s*\[dsh-purge/.test(slice)) return slice;
+            state = "code";
+            prevNonWs = state;
+          }
+          continue;
+        }
+        if (state === "`") {
+          if (ch === "\\") { i += 1; continue; }
+          if (ch === "$" && next === "{") {
+            const slice = src.slice(strStart, i);
+            if (/\/\/\s*\[dsh-purge/.test(slice)) return slice;
+            tmplStack.push(0);
+            state = "code";
+            prevNonWs = "{";
+            i += 1;
+            continue;
+          }
+          if (ch === "`") {
+            const slice = src.slice(strStart, i + 1);
+            if (/\/\/\s*\[dsh-purge/.test(slice)) return slice;
+            state = "code";
+            prevNonWs = "`";
+          }
+          continue;
+        }
+        if (ch === "/" && next === "/") { state = "lineComment"; i += 1; continue; }
+        if (ch === "/" && next === "*") { state = "blockComment"; i += 1; continue; }
+        if (ch === "'" || ch === '"' || ch === "`") {
+          state = ch;
+          strStart = i;
+          continue;
+        }
+        if (ch === "/" && (!prevNonWs || "(=,:;!&|?{}+-*%~^<>[\n".includes(prevNonWs))) {
+          state = "regex";
+          regexCharClass = false;
+          continue;
+        }
+        if (tmplStack.length > 0) {
+          if (ch === "{") tmplStack[tmplStack.length - 1] += 1;
+          else if (ch === "}") {
+            if (tmplStack[tmplStack.length - 1] === 0) {
+              tmplStack.pop();
+              state = "`";
+              strStart = i + 1;
+              continue;
+            }
+            tmplStack[tmplStack.length - 1] -= 1;
+          }
+        }
+        if (!/[ \t\r\n]/.test(ch)) prevNonWs = ch;
+      }
+      return null;
+    };
     const mirrorPaths = new Set(Object.values(mirrorTargets).flat().filter(Boolean));
     for (const fp of mirrorPaths) {
       if (/\.(js|mjs)$/i.test(fp)) {
         execFileSync(process.execPath, ["--check", fp], { stdio: "pipe" });
+        const leaked = findCommentInStringLiteral(fs.readFileSync(fp, "utf8"));
+        assert.equal(leaked, null, `comment leaked into string literal in ${fp}: ${leaked}`);
       } else if (/\.ya?ml$/i.test(fp)) {
         const leaks = collectYamlLiteralLeaks(fs.readFileSync(fp, "utf8"));
         assert.deepEqual(leaks, [], `YAML section literal block leak in ${fp}: ${JSON.stringify(leaks)}`);
@@ -408,4 +519,51 @@ test("live Windows DSH NEXT 0.3.0-rc.1 app.asar dry-run audit passes all 76 patc
     }
     fs.rmSync(tempRoot, { recursive: true, force: true });
   }
+});
+
+test("0.3.0-rc.2 #37 preserves merged subagent authorship without comment leak and #67 guards runtime-context loop", () => {
+  const p37 = core.ALL_PATCHES.find((p) => p.id === 37);
+  const subagentMerged =
+    'SUBAGENT_DELEGATION_CONTEXT = "You are a delegated subagent: your permission scope was fixed when you were started and cannot be widened from inside this session — operations that require approval are rejected automatically. When the task needs access beyond that scope, do not retry the denied operation; state the limitation in your reply so the delegating agent can handle it. Messages from other agents begin with \\"Agent <name> sent a message:\\". Other user messages come from the human user, who reads this conversation directly.";';
+  const r37 = core.applyReplacementsToText(subagentMerged, p37, "index.js");
+  assert.equal(r37.changed, true);
+  assert.equal(core.filePatchOutcome(r37.text, p37, "index.js"), "applied");
+  assert.equal(r37.text.includes("// [dsh-purge]"), false, "#37 must not leak JS comment inside string literal");
+  assert.ok(r37.text.includes('Messages from other agents begin with \\"Agent <name> sent a message:\\"'));
+  assert.equal(core.applyReplacementsToText(r37.text, p37, "index.js").changed, false);
+
+  const p67 = core.ALL_PATCHES.find((p) => p.id === 67);
+  const loopSrc = [
+    "const out = []; let contextAdmitted = false; let done = false;",
+    "while (true) {",
+    "\tif (turnEnds && decision.messages.length === 0) break;",
+    "\tif (phase.step === 0 && decision.messages.length === 0) {",
+    "\t\tdone = true;",
+    "\t\tbreak;",
+    "\t}",
+    '\t\t\tif (firstAttempt) for (const message of decision.messages) if (message.source.kind === "runtime-context") {',
+    '\t\tif (!contextAdmitted) out.push("context");',
+    "\t\tcontextAdmitted = true;",
+    "\t} else out.push(message.id);",
+    "\tbreak;",
+    "}",
+    "return { done: turnEnds && (decision.messages?.length ?? 0) === 0 ? true : done, out };",
+  ].join("\n");
+  const r67 = core.applyReplacementsToText(loopSrc, p67, "index.js");
+  assert.equal(r67.changed, true);
+  assert.equal(core.filePatchOutcome(r67.text, p67, "index.js"), "applied");
+  assert.equal(core.applyReplacementsToText(r67.text, p67, "index.js").changed, false);
+
+  const runLoop = new Function("decision", "turnEnds", "phase", "firstAttempt", r67.text);
+  const ctxMsg = { source: { kind: "runtime-context" } };
+  const usrMsg = (id) => ({ id, source: { kind: "user" } });
+  assert.deepEqual(runLoop({ messages: [usrMsg(1), ctxMsg, usrMsg(2), ctxMsg] }, false, { step: 1 }, true), {
+    done: false,
+    out: [1, "context", 2],
+  });
+  for (const decision of [{}, { messages: null }, { messages: [] }]) {
+    assert.deepEqual(runLoop(decision, false, { step: 1 }, true), { done: false, out: [] });
+    assert.deepEqual(runLoop(decision, true, { step: 1 }, true), { done: true, out: [] });
+  }
+  assert.deepEqual(runLoop({ messages: "bad" }, false, { step: 1 }, true), { done: false, out: [] });
 });
