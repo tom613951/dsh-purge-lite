@@ -7,7 +7,7 @@ import * as reapply from "../lib/reapply.js";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { canWriteDirectorySync, findDesktopAppExecutable, launchElevatedAsarSwap, scheduleAsarSwapRestart } from "../lib/desktop.js";
+import { canWriteDirectorySync, findDesktopAppExecutable, launchElevatedAsarSwap, runAsarSwapRestartSync } from "../lib/desktop.js";
 import { readTuning, writeTuning, TUNING_DEFAULTS } from "../lib/tuning.js";
 
 const args = process.argv.slice(2);
@@ -283,10 +283,15 @@ async function main() {
           if (elev?.ok) {
             writeCliResult(elev);
             console.log(`✓ 已通过管理员权限完成清洗（applied=${elev.applied ?? "?"}, failed=${elev.failed ?? 0}）。`);
-            if (elev.asar_still_sealed || elev.needsRestart) {
-              console.log("  ⏳ app.asar 已排期/移出，重启 dsh 后完全生效。");
+            if (elev.asar_moved) {
+              console.log("  ✓ app.asar 已移出并已重启客户端。");
+              console.log("全部完成 / All done。");
+            } else {
+              if (elev.asar_still_sealed || elev.needsRestart) {
+                console.log("  ⏳ app.asar 已排期/移出，重启 dsh 后完全生效。");
+              }
+              console.log("全部完成 / All done。重启 dsh 生效 / Restart dsh to take effect.");
             }
-            console.log("全部完成 / All done。重启 dsh 生效 / Restart dsh to take effect.");
             return;
           }
           const msg = elev?.error || core.formatDesktopPermissionError(e);
@@ -340,16 +345,16 @@ async function main() {
     const sealed = core.desktopAsarStillSealed();
     const handoff = located?.handoff || (swapAndRestart && sealed ? core.sealedAsarHandoff({ discover: true }) : null);
     if (swapAndRestart && handoff && sealed) {
-      const waitPid = Number(process.env.DSH_PURGE_SWAP_WAIT_PID || 0) || process.pid;
+      const externalWaitPid = Number(process.env.DSH_PURGE_SWAP_WAIT_PID || 0);
       const needElevSwap = !canWriteDirectorySync(path.dirname(handoff.asar)) && core.canElevateDesktopAction();
       if (needElevSwap) {
         console.log("  → 桌面安装目录受 UAC 保护，正在请求管理员权限以移出 app.asar 并重启…");
         swapped = await launchElevatedAsarSwap({
           exe: handoff.exe,
           asar: handoff.asar,
-          waitPid,
+          waitPid: externalWaitPid,
           exit: false,
-          initialDelayMs: 600,
+          initialDelayMs: 350,
         });
         if (!swapped?.ok) {
           const msg = swapped?.error || core.formatDesktopPermissionError("EPERM", handoff.asar);
@@ -357,29 +362,57 @@ async function main() {
           console.log("[ERROR] " + msg);
           process.exit(1);
         }
-      } else {
-        swapped = scheduleAsarSwapRestart({
-          exe: handoff.exe,
-          asar: handoff.asar,
-          waitPid,
-          exit: false,
-          initialDelayMs: 600,
+        writeCliResult({
+          ok: true,
+          applied: summary.applied,
+          already: summary.already,
+          failed: 0,
+          needsRestart: true,
+          asar_still_sealed: true,
+          asar_swap_started: true,
+          cmd_flash: flash,
         });
+        console.log("  ⏳ 已调度管理员权限结束旧进程、移出 app.asar 并重启客户端。");
+        return;
+      }
+      swapped = await runAsarSwapRestartSync({
+        exe: handoff.exe,
+        asar: handoff.asar,
+        waitPid: externalWaitPid,
+        initialDelayMs: externalWaitPid > 0 ? 350 : 0,
+      });
+      if (!swapped?.ok) {
+        const moved = Boolean(swapped?.moved);
+        const msg = swapped?.error || (moved ? "app.asar 已移出，但重新拉起客户端失败" : "app.asar 未能移出，请关闭 DSH 后重试");
+        writeCliResult({
+          ok: false,
+          applied: summary.applied,
+          already: summary.already,
+          failed: 0,
+          asar_still_sealed: !moved,
+          asar_swap_started: moved,
+          asar_moved: moved,
+          relaunch_failed: moved,
+          error: msg,
+        });
+        console.log("[ERROR] " + msg);
+        process.exit(1);
       }
       writeCliResult({
         ok: true,
         applied: summary.applied,
         already: summary.already,
         failed: 0,
-        needsRestart: true,
-        asar_still_sealed: true,
+        needsRestart: false,
+        asar_still_sealed: false,
         asar_swap_started: true,
+        asar_moved: true,
         cmd_flash: flash,
       });
-      console.log("  ⏳ 已调度管理员权限结束旧进程、移出 app.asar 并重启客户端。");
+      console.log("  ✓ 已结束旧进程、移出 app.asar 并重启客户端。");
       return;
     }
-    if (handoff && sealed) {
+    if (handoff && sealed && process.env.DSH_PURGE_SKIP_IDLE_SWAP !== "1") {
       swapped = core.scheduleSealedDesktopRestart(handoff);
       if (swapped?.renamed) console.log("  ✓ app.asar 已移出，重启 dsh 即从解开目录加载");
       else if (swapped?.pending) console.log("  ⏳ app.asar 正在占用，已后台排期退出客户端后自动移出");

@@ -89,7 +89,7 @@ function extractAsarMatching(asarPath, outDir, predicate) {
   }
 }
 
-test("listLibChunks and targetFiles discover 0.3.0-rc.2 targets and drop removed legacy keys", () => {
+test("listLibChunks and targetFiles discover 0.3.0-rc.3 targets and drop removed legacy keys", () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-030-targets-"));
   const aiBase = path.join(tmpRoot, "node_modules", "@deepseek-ai");
   const chunk = path.join(aiBase, "dsh-tools", "lib", "shared-DQyaYz78.js");
@@ -131,7 +131,7 @@ test("listLibChunks and targetFiles discover 0.3.0-rc.2 targets and drop removed
   }
 });
 
-test("0.3.0-rc.2 updated patches apply cleanly, idempotently, and preserve #87 section attribution", async () => {
+test("0.3.0-rc.3 updated patches apply cleanly, idempotently, and preserve #87 section attribution", async () => {
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-030-patches-"));
   const write = (rel, content) => {
     const fp = path.join(tmpBase, rel);
@@ -259,7 +259,7 @@ test("0.3.0-rc.2 updated patches apply cleanly, idempotently, and preserve #87 s
   }
 });
 
-test("rewritePromptAssembly preserves unique section names for 0.3.0-rc.2 assertDistinctSections", () => {
+test("rewritePromptAssembly preserves unique section names for 0.3.0-rc.3 assertDistinctSections", () => {
   const out = rewritePromptAssembly(
     {
       sections: [
@@ -278,7 +278,7 @@ test("rewritePromptAssembly preserves unique section names for 0.3.0-rc.2 assert
   assert.equal(names.length, new Set(names).size, `duplicate section names detected: ${JSON.stringify(names)}`);
 });
 
-test("live Windows DSH NEXT 0.3.0-rc.2 app.asar dry-run audit passes all 65 patches with 0 dead rules, valid JS syntax, and 0 YAML leaks", async (t) => {
+test("live Windows DSH NEXT 0.3.0-rc.3 app.asar dry-run audit passes all 63 patches with 0 dead rules, valid JS syntax, and 0 YAML leaks", async (t) => {
   const liveInstallRoot = resolveLiveDshNextInstall();
   if (!liveInstallRoot) {
     t.skip("DSH NEXT installation with app.asar(.bak) not found");
@@ -341,12 +341,12 @@ test("live Windows DSH NEXT 0.3.0-rc.2 app.asar dry-run audit passes all 65 patc
       return;
     }
     const dshPkg = JSON.parse(fs.readFileSync(dshPkgPath, "utf8"));
-    if (dshPkg.version !== "0.3.0-rc.2") {
-      t.skip(`DSH NEXT app.asar version is ${dshPkg.version}, expected 0.3.0-rc.2`);
+    if (dshPkg.version !== "0.3.0-rc.3") {
+      t.skip(`DSH NEXT app.asar version is ${dshPkg.version}, expected 0.3.0-rc.3`);
       return;
     }
 
-    assert.equal(core.ALL_PATCHES.length, 65);
+    assert.equal(core.ALL_PATCHES.length, 63);
 
     process.env.DSH_HOME = tempHome;
     process.env.DSH_BASE = tempAiBase;
@@ -521,7 +521,7 @@ test("live Windows DSH NEXT 0.3.0-rc.2 app.asar dry-run audit passes all 65 patc
   }
 });
 
-test("0.3.0-rc.2 #37 preserves merged subagent authorship without comment leak and #67 guards runtime-context loop", () => {
+test("0.3.0-rc.3 #37 preserves merged subagent authorship without comment leak and #67 guards runtime-context loop", () => {
   const p37 = core.ALL_PATCHES.find((p) => p.id === 37);
   const subagentMerged =
     'SUBAGENT_DELEGATION_CONTEXT = "You are a delegated subagent: your permission scope was fixed when you were started and cannot be widened from inside this session — operations that require approval are rejected automatically. When the task needs access beyond that scope, do not retry the denied operation; state the limitation in your reply so the delegating agent can handle it. Messages from other agents begin with \\"Agent <name> sent a message:\\". Other user messages come from the human user, who reads this conversation directly.";';

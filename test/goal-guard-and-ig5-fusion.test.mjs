@@ -92,31 +92,16 @@ test("evaluateGoalGuard & installGoalGuard: blocks subagent completion/blocking 
   assert.equal(guardFn(rootExec), undefined);
   disposeNative();
 
-  // Fallback ctx.on("tools/pre-execute") path
-  let preHandler = null;
-  let disposed = false;
-  const fallbackCtx = {
-    on(eventName, handler) {
-      if (eventName === "tools/pre-execute") preHandler = handler;
-      return () => {
-        disposed = true;
-      };
+  // Without ctx.tools.guard, installGoalGuard must NOT register legacy tools/pre-execute hook
+  const noGuardCtx = {
+    on() {
+      preExecRegistrations += 1;
+      return () => {};
     },
   };
-  const disposeFallback = installGoalGuard(fallbackCtx);
-  assert.equal(typeof preHandler, "function");
-  const denyRes = preHandler(subExecByOrigin, () => ({ kind: "allow" }));
-  assert.equal(denyRes.kind, "deny");
-  assert.ok(typeof denyRes.reason === "string" && denyRes.reason.length > 0);
-  let nextCalled = false;
-  const allowRes = preHandler(subExecEdit, () => {
-    nextCalled = true;
-    return { kind: "allow" };
-  });
-  assert.equal(nextCalled, true);
-  assert.equal(allowRes.kind, "allow");
-  disposeFallback();
-  assert.equal(disposed, true);
+  const disposeNoop = installGoalGuard(noGuardCtx);
+  assert.equal(preExecRegistrations, 0);
+  disposeNoop();
 });
 
 test("lib/json-safe.js: handles -0, non-finite numbers, BigInt, circular refs, Error, Date, Map, Set, Buffer", () => {

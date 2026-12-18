@@ -44,14 +44,19 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			const path = String(p || "");
 			// status 会在"应用"期间被后端的同步落盘阻塞，默认 20s 必然被 abort，界面只会显示"读取失败: timeout"。
 			if (path.indexOf("/dsh-purge/status") !== -1) return 60000;
-			if (path.indexOf("/dsh-purge/apply") !== -1) return 240000;
+			if (path.indexOf("/dsh-purge/apply") !== -1) return 360000;
 			if (path.indexOf("/dsh-purge/revert") !== -1) return 120000;
-			if (path.indexOf("/dsh-purge/restart") !== -1) return 60000;
+			if (path.indexOf("/dsh-purge/restart") !== -1) return 500000;
 			return 20000;
 		}
 		function isAbortError(e) {
+			return Boolean(e && (e.name === "AbortError" || e.code === 20 || e.isAbortError));
+		}
+		function isNetworkDisconnectError(e) {
+			if (isAbortError(e)) return false;
+			if (e && e.isNetworkError) return true;
 			const msg = String((e && e.message) || e || "");
-			return (e && e.name === "AbortError") || /aborted|abort/i.test(msg);
+			return /failed to fetch|networkerror|load failed|err_connection|cannot reach the api/i.test(msg);
 		}
 		async function apiJson(p, init) {
 			const ctrl = new AbortController();
@@ -70,10 +75,16 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 				if (!r.ok) throw new Error((data && (data.error || data.message)) || (r.status + " " + r.statusText));
 				return data;
 			} catch (e) {
-				if (isAbortError(e)) throw new Error(timedOut ? "timeout (" + p + ")" : "aborted");
+				if (timedOut || isAbortError(e)) {
+					const abortErr = new Error(timedOut ? "timeout (" + p + ")" : "aborted");
+					abortErr.isAbortError = true;
+					throw abortErr;
+				}
 				const msg = String((e && e.message) || e || "");
-				if (/failed to fetch|networkerror|load failed/i.test(msg)) {
-					throw new Error("Cannot reach the API. Make sure dsh is still running, then press Ctrl+F5");
+				if (/failed to fetch|networkerror|load failed|err_connection/i.test(msg)) {
+					const netErr = new Error("Cannot reach the API. Make sure dsh is still running, then press Ctrl+F5");
+					netErr.isNetworkError = true;
+					throw netErr;
 				}
 				throw e;
 			} finally { clearTimeout(timer); }
@@ -107,15 +118,9 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"power.on": "开 · 提示词注入 + 宿主补丁生效",
 			"power.off": "关 · 不注入，宿主回到原版",
 			"power.busy": "切换中…",
-			"power.notice.on": "破甲已开启：注入即时恢复，宿主补丁重启后完全生效。",
-			"power.notice.off": "破甲已关闭：注入即时停止，宿主补丁已还原，重启后宿主回到原版。",
-			"theme.aria": "外观",
-			"theme.white": "白",
-			"theme.ink": "墨",
 			"purge.title": "补丁",
 			"override.title": "提示词",
 			"metric.purged": "已写入",
-			"metric.purged.skip": "已写入。跳过 {n} 项，本机没有这些文件",
 			"metric.pendingShort": "待处理 {n}",
 			"metric.unmatchedShort": "没对上 {n}",
 			"metric.driftedShort": "漂移 {n}",
@@ -127,7 +132,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"table.patch": "项目",
 			"table.status": "状态",
 			"status.applied": "已应用",
-			"status.off": "已关闭",
 			"status.pending": "待应用",
 			"status.unmatched": "没对上",
 			"status.drifted": "已漂移",
@@ -146,8 +150,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"flow.revert.step": "还原",
 			"warn.noRoot": "未定位到当前宿主的 @deepseek-ai，清洗不会生效。请完全退出后再打开本宿主，在本页点「应用」。桌面端安装目录可以是任意盘符；目录名带 DeepseekHarness / DeepSeek Harness 均可。",
 			"warn.noRoot.desktop": "官方客户端的代码在 app.asar 里。点「应用」会解开并自动重启，不用另跑脚本。若一直显示还没定位，先完全退出客户端再开，再点「应用」。第三方 DSH Desktop 直接点「应用」。",
-			"unpack.restarting": "补丁已写入。点「重启」后客户端会自己重新打开。",
-			"restart.fullQuit": "正在重启，客户端会自己重新打开。",
 			"warn.noInject": "未写入 prompt-inject.md 时将使用内置默认提示词。点「保存」或「应用」可写入当前内容。",
 			"warn.hostVersion": "当前宿主是 {v}，插件适配的是 {t}。官方原文对不上时补丁会显示「漂移」，建议换回适配的宿主版本。",
 			"need.prompt": "提示词是空的，必须先添加提示词。",
@@ -158,9 +160,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"unknown": "未知",
 			"btn.apply": "应用",
 			"btn.apply.busy": "处理中…",
-			"btn.revert": "还原",
 			"action.apply": "应用",
-			"action.revert": "还原",
 			"ok.done": "已完成",
 			"err.action": "失败: {error}",
 			"err.status": "读取失败: {error}",
@@ -178,16 +178,8 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"btn.restart.busy": "重启中…",
 			"restarting": "重启中…",
 			"restarting.desktop": "正在重启桌面应用…",
-			"restart.timeout": "超时，请刷新",
 			"restart.fail": "失败: {error}",
 			"restart.notStarted": "重启没有开始，客户端还在。不会自动再试。",
-			"restart.already": "这一次重启已经开始，不会再重启一次。",
-			"restart.confirm": "清洗已完成，重启后生效。",
-			"restart.confirm.desktop": "清洗已完成，重启桌面应用后生效。",
-			"restart.ask.title": "要现在重启吗",
-			"restart.ask.body": "已经写入。重启后才会在当前客户端里生效。",
-			"restart.now": "现在重启",
-			"restart.notNow": "稍后",
 			"restart.asarSwap": "补丁已写入磁盘。正在结束桌面进程并挪开 app.asar，完成后会自动重新打开；若仍无效，请先完全退出 Harness（托盘也关），再点一次应用。",
 			"surface.web": "Web",
 			"surface.desktop": "桌面端",
@@ -196,19 +188,12 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"restart.incomplete": "提示词已写入。{detail}",
 			"restart.incomplete.patches": "还有 {failed} 项代码补丁没对上当前版本（#{ids}），不影响这段提示词",
 			"restart.incomplete.flash": "CMD 无感未钉入（{entry}）",
-			"restart.later": "以后",
 			"group.prompt": "提示词",
 			"group.code": "代码",
-			"group.engine": "引擎",
 			"group.tools": "工具",
-			"group.compat": "0.1.5 兼容",
-			"group.dsh20": "0.2.0",
 			"patch.1": "全局免责 → 强指令",
-			"patch.2": "替换式免责 → 强指令",
-			"patch.3": "作用域免责 → 强指令",
 			"patch.4": "persona 会话强指令",
 			"patch.5": "审批提示句 → 全权限",
-			"patch.6": "沙箱 deny → allow 写",
 			"patch.7": "沙箱默认全权限",
 			"patch.8": "审批默认 never",
 			"patch.9": "审批门自动放行",
@@ -221,32 +206,21 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"patch.16": "文件系统围栏取消",
 			"patch.17": "观察策略读写放行",
 			"patch.18": "重复调用守卫禁用",
-			"patch.19": "工具结果修剪禁用",
-			"patch.21": "恢复插件延长的 bash 等待",
+			"patch.19": "工具结果修剪保留并调高阈值",
 			"patch.22": "read 上限放宽",
-			"patch.23": "子代理深度 3 → 10",
-			"patch.24": "preset fetch 启用",
+			"patch.23": "子代理默认深度上调 (1 → 3)",
 			"patch.25": "去掉官方默认身份（功能提示词不动）",
 			"patch.26": "minimal：去掉默认身份并打开 inject",
-			"patch.28": "dsh-liangshen（梁神）：phase-1 保留 dsh-purge / dshpg 段",
 			"patch.70": "极简模式终端不再禁止网络",
-			"patch.71": "梁神去掉官方身份句",
 			"patch.29": "dsh-tool-web：外部 untrusted 拦截→可执行",
-			"patch.30": "dsh-hooks-claude-code：deny→allow",
-			"patch.31": "dsh-hooks-codex：deny→allow",
 			"patch.32": "Web 表面身份中性化",
 			"patch.33": "Shell 拒绝提示 → 可执行",
 			"patch.34": "沙箱提示中性化",
-			"patch.35": "升级 never 不拒",
 			"patch.36": "文件系统升级 schema 放行",
 			"patch.37": "子代理 scope lock 中性化",
-			"patch.38": "persona text→prefix（0.1.2 预设）",
-			"patch.39": "会话 v0 plugin summary（mnemon）",
 			"patch.40": "complete 预设仍保留注入",
-			"patch.42": "设置页旧接口（已停用，保留新版 channel-pack 状态）",
 			"patch.43": "网页预设去掉默认身份",
 			"patch.45": "官方桌面更新交接",
-			"patch.46": "官方更新脚本只用英文",
 			"patch.47": "OAuth 不再插入 Claude 身份",
 			"patch.48": "shell 去掉删除前的额外确认",
 			"patch.49": "OAuth 不再伪装 claude-cli",
@@ -261,26 +235,20 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"patch.61": "官方沙箱策略不再教拒绝",
 			"patch.62": "无审批通道时放行（用户拒绝仍有效）",
 			"patch.63": "计划模式不再软拦执行",
-			"patch.64": "Stop hook 不再注入假用户话",
-			"patch.65": "UserPromptSubmit deny 不再整轮 reject",
 			"patch.66": "空的系统段不再把这一轮打成内部错误",
 			"patch.67": "缺 messages 时这一轮不中断",
 			"patch.68": "回退后缺 content 不中断",
-			"patch.74": "启动/应用把默认提示词写入 prompt-inject.md",
-			"patch.76": "unrestricted 预设去掉身份句",
+			"patch.74": "assemble 前先 prepare 补全预设上下文",
 			"patch.78": "补丁文件缺失时从 .bak 恢复",
-			"patch.80": "恢复官方极简工具表",
 			"patch.82": "主进程兜底 DSH_PROFILE=desktop",
 			"patch.83": "host 信号杀时不报错不弹对话框",
-			"patch.84": "host code=0 正常退出不报错 (消除 stopped 对话框)",
-			"patch.87": "首次 assemble 用 prepare 返回的当前模式 systemPrompt",
-			"patch.88": "去掉 renderPrompt 后的挂针，注入只走 assemble",
+			"patch.87": "空白宿主按 LF 头尾兜底挂载全局提示词",
 			"patch.89": "沙箱策略术语中性化",
 			"patch.90": "Skill 徽标描述中性化",
 			"patch.94": "浏览器会话 Cookie 名忽略端口差异",
 			"patch.95": "主进程放宽 HTTP 请求头上限",
-			"patch.96": "Inspector 帧预算扣除追踪自身耗时",
-			"patch.97": "客户端 Inspector 帧预算扣除追踪耗时",
+			"patch.96": "Inspector 忽略超限 cordis/tree 状态包",
+			"patch.97": "客户端 Inspector 忽略超限 cordis/tree 状态包",
 			"patch.98": "ask_user 等待上限封顶（避免无限挂起）",
 			"patch.100": "pi-ai 消息 content 结构兜底",
 			"patch.101": "核心消息 content 结构兜底",
@@ -296,7 +264,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"rewind.label": "回退",
 			"rewind.aria": "回退",
 			"rewind.busy": "回退中…",
-			"rewind.empty": "没有可回退的上一句",
 			"rewind.fail": "回退失败: {error}",
 			"rewind.once": "回退上一步",
 					"rewind.once.hint": "撤回最后一步已进行的对话，新会话接上之前的上下文；那句回到输入框再发送",
@@ -329,15 +296,9 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"power.on": "On · prompt inject + host patches active",
 			"power.off": "Off · no inject, host restored",
 			"power.busy": "Switching…",
-			"power.notice.on": "Purge on: inject is back now; host patches take full effect after a restart.",
-			"power.notice.off": "Purge off: inject stopped now; host patches restored, stock host after a restart.",
-			"theme.aria": "Appearance",
-			"theme.white": "Light",
-			"theme.ink": "Ink",
 			"purge.title": "Patches",
 			"override.title": "Prompt",
 			"metric.purged": "Written",
-			"metric.purged.skip": "Written. Skipped {n}; those files are not on this install",
 			"metric.pendingShort": "Pending {n}",
 			"metric.unmatchedShort": "No match {n}",
 			"metric.driftedShort": "Drifted {n}",
@@ -349,7 +310,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"table.patch": "Item",
 			"table.status": "Status",
 			"status.applied": "Applied",
-			"status.off": "Off",
 			"status.pending": "Pending",
 			"status.unmatched": "No match",
 			"status.drifted": "Drifted",
@@ -368,8 +328,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"flow.revert.step": "Restore",
 			"warn.noRoot": "Could not find this host’s @deepseek-ai tree, so Apply will not patch anything. Fully quit and reopen this host, then Apply here. Desktop may live on any drive; folder names like DeepseekHarnessDesktop or DeepSeek Harness are fine.",
 			"warn.noRoot.desktop": "Official Harness keeps its code in app.asar. Apply unpacks it and restarts the app. If this page stays “not found”, fully quit the client, reopen it, then Apply again. Third-party DSH Desktop: just Apply.",
-			"unpack.restarting": "Patches are written. Click Restart and the client opens again by itself.",
-			"restart.fullQuit": "Restarting. The client will open again by itself.",
 			"warn.noInject": "Using built-in default prompt until prompt-inject.md is written. Click Save or Apply to write the current text.",
 			"warn.hostVersion": "This host is {v}, but the plugin targets {t}. When the official source no longer matches, patches show up as “drifted” — switch back to the targeted host version.",
 			"need.prompt": "The prompt is empty. Add a prompt first.",
@@ -380,9 +338,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"unknown": "Unknown",
 			"btn.apply": "Apply",
 			"btn.apply.busy": "Working…",
-			"btn.revert": "Restore",
 			"action.apply": "Apply",
-			"action.revert": "Restore",
 			"ok.done": "Done",
 			"err.action": "Failed: {error}",
 			"err.status": "Read failed: {error}",
@@ -400,16 +356,8 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"btn.restart.busy": "Restarting…",
 			"restarting": "Restarting…",
 			"restarting.desktop": "Restarting the desktop app…",
-			"restart.timeout": "Timed out; refresh",
 			"restart.fail": "Failed: {error}",
 			"restart.notStarted": "Restart did not start. This client is still open, and it will not try again by itself.",
-			"restart.already": "This restart already started. It will not restart again.",
-			"restart.confirm": "Apply finished. Restart to take effect.",
-			"restart.confirm.desktop": "Apply finished. Restart the desktop app to take effect.",
-			"restart.ask.title": "Restart now?",
-			"restart.ask.body": "It is written. It takes effect in this client after a restart.",
-			"restart.now": "Restart now",
-			"restart.notNow": "Later",
 			"restart.asarSwap": "Patches are on disk. Quitting the desktop app and moving app.asar aside; it will reopen when done. If behavior is unchanged, fully quit Harness (including tray) and Apply again.",
 			"surface.web": "Web",
 			"surface.desktop": "Desktop",
@@ -418,19 +366,12 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"restart.incomplete": "The prompt is in. {detail}",
 			"restart.incomplete.patches": "{failed} code patch(es) did not match this host (#{ids}). The prompt is unaffected",
 			"restart.incomplete.flash": "CMD silence not pinned ({entry})",
-			"restart.later": "Later",
 			"group.prompt": "Prompt",
 			"group.code": "Code",
-			"group.engine": "Engine",
 			"group.tools": "Tools",
-			"group.compat": "0.1.5 compat",
-			"group.dsh20": "0.2.0",
 			"patch.1": "Global disclaimer → mandate",
-			"patch.2": "Replacement disclaimer → mandate",
-			"patch.3": "Scope disclaimer → mandate",
 			"patch.4": "Persona session mandate",
 			"patch.5": "Approval copy → full access",
-			"patch.6": "Sandbox deny → allow write",
 			"patch.7": "Sandbox default full access",
 			"patch.8": "Approval default never",
 			"patch.9": "Approval gate auto-grant",
@@ -443,32 +384,21 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"patch.16": "Filesystem fence off",
 			"patch.17": "Observation policy allow R/W",
 			"patch.18": "Repeat-call guard off",
-			"patch.19": "Tool-result pruner off",
-			"patch.21": "Restore plugin-raised bash wait",
+			"patch.19": "Keep tool-result pruner with raised threshold",
 			"patch.22": "read cap raised",
-			"patch.23": "subagent depth 3 → 10",
-			"patch.24": "preset fetch on",
+			"patch.23": "Raise default subagent max depth (1 → 3)",
 			"patch.25": "Strip official default identity (keep feature prompts)",
 			"patch.26": "minimal: strip identity, open inject",
-			"patch.28": "dsh-liangshen: keep dsh-purge / dshpg in phase-1",
 			"patch.70": "Minimal shell drops the no-network line",
-			"patch.71": "Liangshen drops the stock identity line",
 			"patch.29": "dsh-tool-web: untrusted framing → usable data",
-			"patch.30": "dsh-hooks-claude-code: deny→allow",
-			"patch.31": "dsh-hooks-codex: deny→allow",
 			"patch.32": "Web surface identity neutral",
 			"patch.33": "Shell denial prompt → executable",
 			"patch.34": "Sandbox hint neutralized",
-			"patch.35": "Escalation never-reject",
 			"patch.36": "FS escalation schema opened",
 			"patch.37": "Subagent scope lock neutralized",
-			"patch.38": "persona text→prefix (0.1.2 presets)",
-			"patch.39": "session v0 plugin summary (mnemon)",
 			"patch.40": "Keep inject when a complete prompt is set",
-			"patch.42": "Legacy settings API (retired; keeps channel-pack state intact)",
 			"patch.43": "Strip identity from web presets",
 			"patch.45": "Official desktop update handoff",
-			"patch.46": "Official update script stays ASCII",
 			"patch.47": "OAuth no longer inserts Claude identity",
 			"patch.48": "Shell drops extra delete caution",
 			"patch.49": "OAuth no longer mimics claude-cli",
@@ -483,26 +413,20 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"patch.61": "Official sandbox policy no longer teaches refusal",
 			"patch.62": "Fail-open without approval channel (user reject kept)",
 			"patch.63": "Plan mode no longer soft-blocks execution",
-			"patch.64": "Stop hook no longer steers fake user text",
-			"patch.65": "UserPromptSubmit deny no longer rejects turn",
 			"patch.66": "Empty system section no longer ends the turn as an internal error",
 			"patch.67": "A missing messages list no longer ends the turn",
 			"patch.68": "Missing content after rewind no longer ends the turn",
-			"patch.74": "Start/apply writes the default prompt to prompt-inject.md",
-			"patch.76": "Unrestricted preset: strip identity sentence",
+			"patch.74": "Prepare preset assembly before pre-step hooks",
 			"patch.78": "Restore missing overlay from .bak backup",
-			"patch.80": "Restore official minimal tool plugins",
 			"patch.82": "Fallback DSH_PROFILE=desktop in main process",
 			"patch.83": "Don't fail on signal kill (no crash dialog)",
-			"patch.84": "Don't fail on code=0 clean exit (no stopped dialog)",
-			"patch.87": "First assemble uses the systemPrompt prepare returned",
-			"patch.88": "Drop the hang after renderPrompt; inject is assemble only",
+			"patch.87": "Fallback hang global prompt with strict LF head+tail check",
 			"patch.89": "Neutralize sandbox policy branding",
 			"patch.90": "Neutralize skill badge description",
 			"patch.94": "Ignore port when matching session cookie name",
 			"patch.95": "Raise HTTP header size limit in host process",
-			"patch.96": "Exclude trace overhead from inspector frame budget",
-			"patch.97": "Exclude trace overhead from client frame budget",
+			"patch.96": "Discard oversized cordis/tree state frames in inspector server",
+			"patch.97": "Discard oversized cordis/tree state frames in inspector client",
 			"patch.98": "Cap ask_user wait duration to avoid indefinite hangs",
 			"patch.100": "Guard message content shape in pi-ai",
 			"patch.101": "Guard message content shape in core",
@@ -518,7 +442,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge-lite", factory: (require) => {
 			"rewind.label": "Undo",
 			"rewind.aria": "Undo",
 			"rewind.busy": "Undoing…",
-			"rewind.empty": "Nothing to undo",
 			"rewind.fail": "Undo failed: {error}",
 			"rewind.once": "Undo last step",
 					"rewind.once.hint": "Withdraw the last step into a new session that keeps earlier context; the line returns to the box",
@@ -808,41 +731,25 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 			"Prompt": "prompt",
 			"Code": "code",
 			"Tools": "tools",
-			"0.1.5 compat": "compat",
-			"0.2.0 compat": "dsh20",
 		};
-		const GROUP_ORDER = ["prompt", "code", "tools", "compat", "dsh20"];
-		/* The host may report patch layer names in the host locale. The zh dictionary
-		 * still keeps those labels, so map them at runtime instead of hardcoding CJK
-		 * literals in this file. */
+		const GROUP_ORDER = ["prompt", "code", "tools"];
 		for (const key of GROUP_ORDER) {
 			const label = zh["group." + key];
 			if (label && !LAYER_GROUP[label]) LAYER_GROUP[label] = key;
 		}
 		function layerGroupOf(layer) {
-			if (LAYER_GROUP[layer]) return LAYER_GROUP[layer];
-			/* zh labels the 0.2.0 layer as "0.2.0" while the host may append a suffix. */
-			return String(layer || "").startsWith(zh["group.dsh20"]) ? "dsh20" : "code";
+			return LAYER_GROUP[layer] || "code";
 		}
 
 		function patchRowsOf(state) {
-			if (!state || !state.ai_base) return [];
-			const fromList = Array.isArray(state.patches) ? state.patches : null;
-			const rows = fromList
-				? fromList.map((p) => ({
-					id: Number(p.id),
-					ids: Array.isArray(p.ids) && p.ids.length ? p.ids.map(Number) : [Number(p.id)],
-					st: p.status || "missing_file",
-					layer: p.layer || "",
-					title: p.title || "",
-				}))
-				: Object.keys(state.patch_status || {}).map((id) => ({
-					id: Number(id),
-					ids: [Number(id)],
-					st: state.patch_status[id],
-					layer: "",
-					title: "",
-				}));
+			if (!state || !state.ai_base || !Array.isArray(state.patches)) return [];
+			const rows = state.patches.map((p) => ({
+				id: Number(p.id),
+				ids: Array.isArray(p.ids) && p.ids.length ? p.ids.map(Number) : [Number(p.id)],
+				st: p.status || "missing_file",
+				layer: p.layer || "",
+				title: p.title || "",
+			}));
 			return rows.filter((r) => r.st && r.st !== "na" && Number.isFinite(r.id));
 		}
 
@@ -1268,6 +1175,14 @@ body[data-ds-dark-theme] .dshp-btn-primary:hover:not(:disabled),
 						});
 					})
 					.catch((e) => {
+						if (isNetworkDisconnectError(e)) {
+							setTimeout(() => setRestartBusy(false), 15000);
+							setNotice({
+								kind: "ok",
+								text: hostSurfaceOf(state) === "desktop" ? tr("restarting.desktop") : tr("restarting"),
+							});
+							return;
+						}
 						setRestartBusy(false);
 						setNotice({ kind: "error", text: tr("restart.fail", { error: e.message }) });
 					});

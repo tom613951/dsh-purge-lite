@@ -122,7 +122,7 @@ test("fused upstream fixes: #1, #15, #19, #52, #63, #102, #103 apply cleanly and
   assert.equal(r102.changed, true);
   assert.equal(core.filePatchOutcome(r102.text, p102, "index.js"), "applied");
 
-  // #103 CUA_APPROVAL_AUTO_GRANT (0.3.0-rc.1)
+  // #103 CUA_APPROVAL_AUTO_GRANT (0.3.0-rc.3)
   const p103 = core.ALL_PATCHES.find((p) => p.id === 103);
   assert.ok(p103 && p103.replacements.length === 2);
   const src103 = [
